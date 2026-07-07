@@ -1,0 +1,31 @@
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: var(--radius-full);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  line-height: 1.4;
+  white-space: nowrap;
+  transition: opacity var(--transition-fast);
+}
+
+.badge--mevcut {
+  background-color: var(--badge-mevcut-bg);
+  color: var(--badge-mevcut);
+}
+
+.badge--potansiyel {
+  background-color: var(--badge-potansiyel-bg);
+  color: var(--badge-potansiyel);
+}
+
+.badge--riskli {
+  background-color: var(--badge-riskli-bg);
+  color: var(--badge-riskli);
+}
+
+.badge--acil {
+  background-color: var(--badge-riskli-bg);
+  color: var(--badge-riskli);
+}

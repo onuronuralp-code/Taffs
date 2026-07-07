@@ -1,0 +1,195 @@
+.patient-list-page {
+  padding: var(--space-6);
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.patient-list-page__loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  gap: var(--space-3);
+  color: var(--color-gray-500);
+}
+
+.patient-list-page__header {
+  margin-bottom: var(--space-5);
+}
+
+.patient-list-page__title {
+  font-size: var(--font-size-3xl);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-gray-900);
+}
+
+.patient-list-page__subtitle {
+  font-size: var(--font-size-md);
+  color: var(--color-gray-500);
+  margin-top: var(--space-1);
+}
+
+/* Toolbar */
+.patient-list-page__toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  margin-bottom: var(--space-4);
+}
+
+.patient-list-page__search {
+  flex: 1;
+  max-width: 400px;
+}
+
+.patient-list-page__filters {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.patient-list-page__filter-icon {
+  color: var(--color-gray-500);
+}
+
+.patient-list-page__filter-select {
+  padding: 8px 12px;
+  border: 1px solid var(--color-gray-200);
+  border-radius: var(--radius-md);
+  font-size: var(--font-size-md);
+  color: var(--color-gray-700);
+  background-color: var(--color-white);
+  cursor: pointer;
+}
+
+.patient-list-page__filter-select:focus {
+  border-color: var(--color-primary);
+  outline: none;
+  box-shadow: 0 0 0 2px var(--color-primary-100);
+}
+
+/* Table */
+.patient-list-page__table-wrapper {
+  flex: 1;
+  overflow-y: auto;
+  border: 1px solid var(--color-gray-200);
+  border-radius: var(--radius-xl);
+  background-color: var(--color-white);
+}
+
+.patient-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.patient-table thead {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+.patient-table th {
+  padding: var(--space-3) var(--space-4);
+  text-align: left;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-gray-500);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  background-color: var(--color-gray-50);
+  border-bottom: 1px solid var(--color-gray-200);
+}
+
+.patient-table__row {
+  transition: background-color var(--transition-fast);
+  cursor: pointer;
+}
+
+.patient-table__row:hover {
+  background-color: var(--color-gray-50);
+}
+
+.patient-table td {
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--color-gray-100);
+  vertical-align: middle;
+}
+
+.patient-table__cell {
+  font-size: var(--font-size-base);
+  color: var(--color-gray-600);
+}
+
+.patient-table__name {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.patient-table__avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-full);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: var(--font-weight-bold);
+  font-size: var(--font-size-md);
+  flex-shrink: 0;
+}
+
+.patient-table__full-name {
+  display: block;
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-gray-900);
+  font-size: var(--font-size-md);
+}
+
+.patient-table__meta {
+  display: block;
+  font-size: var(--font-size-xs);
+  color: var(--color-gray-400);
+}
+
+.patient-table__priority {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  padding: 2px 10px;
+  border-radius: var(--radius-full);
+}
+
+.patient-table__priority--acil {
+  background-color: var(--color-danger-light);
+  color: var(--color-danger);
+}
+
+.patient-table__priority--yüksek {
+  background-color: var(--color-warning-light);
+  color: var(--color-warning-dark);
+}
+
+.patient-table__priority--orta {
+  background-color: var(--color-primary-50);
+  color: var(--color-primary);
+}
+
+.patient-table__priority--düşük {
+  background-color: var(--color-success-light);
+  color: var(--color-success);
+}
+
+.patient-list-page__empty {
+  padding: var(--space-8);
+  text-align: center;
+  color: var(--color-gray-400);
+}
+
+.patient-list-page__footer {
+  padding: var(--space-3) 0;
+  font-size: var(--font-size-sm);
+  color: var(--color-gray-500);
+  text-align: right;
+}

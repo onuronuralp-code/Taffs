@@ -1,0 +1,117 @@
+.conversation-list {
+  width: var(--conversation-list-width);
+  border-right: 1px solid var(--color-gray-200);
+  display: flex;
+  flex-direction: column;
+  background-color: var(--color-white);
+  flex-shrink: 0;
+}
+
+.conversation-list__header {
+  padding: var(--space-4) var(--space-4) var(--space-3);
+  border-bottom: 1px solid var(--color-gray-100);
+}
+
+.conversation-list__title {
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-gray-900);
+  margin-bottom: var(--space-3);
+}
+
+.conversation-list__search {
+  margin-bottom: 0;
+}
+
+.conversation-list__items {
+  flex: 1;
+  overflow-y: auto;
+  padding: var(--space-2) 0;
+}
+
+.conversation-list__empty {
+  padding: var(--space-8);
+  text-align: center;
+  color: var(--color-gray-400);
+  font-size: var(--font-size-md);
+}
+
+/* ===== Conversation Card ===== */
+.conversation-card {
+  padding: var(--space-3) var(--space-4);
+  cursor: pointer;
+  border-bottom: 1px solid var(--color-gray-100);
+  transition: background-color var(--transition-fast);
+  animation: fadeIn 200ms ease;
+}
+
+.conversation-card:hover {
+  background-color: var(--color-gray-50);
+}
+
+.conversation-card--active {
+  background-color: var(--color-primary-50);
+  border-left: 3px solid var(--color-primary);
+}
+
+.conversation-card--active:hover {
+  background-color: var(--color-primary-100);
+}
+
+.conversation-card--unread .conversation-card__name {
+  font-weight: var(--font-weight-bold);
+}
+
+.conversation-card--unread .conversation-card__message {
+  font-weight: var(--font-weight-medium);
+  color: var(--color-gray-800);
+}
+
+.conversation-card__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 4px;
+}
+
+.conversation-card__name {
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-gray-900);
+}
+
+.conversation-card__time {
+  font-size: var(--font-size-xs);
+  color: var(--color-gray-400);
+  white-space: nowrap;
+}
+
+.conversation-card__message {
+  font-size: var(--font-size-base);
+  color: var(--color-gray-500);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin-bottom: 6px;
+}
+
+.conversation-card__bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.conversation-card__tags {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.conversation-card__action {
+  margin-top: 4px;
+  font-size: var(--font-size-xs);
+  color: var(--color-danger);
+  font-weight: var(--font-weight-medium);
+}

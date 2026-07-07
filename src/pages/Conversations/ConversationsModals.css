@@ -1,0 +1,127 @@
+.conversations-modal-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.conversations-modal-form__field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.conversations-modal-form__label {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-gray-700);
+}
+
+.conversations-modal-form__input,
+.conversations-modal-form__select,
+.conversations-modal-form__textarea {
+  padding: 10px 14px;
+  border: 1px solid var(--color-gray-200);
+  border-radius: var(--radius-md);
+  font-size: var(--font-size-md);
+  transition: all var(--transition-fast);
+  background-color: var(--color-white);
+  width: 100%;
+}
+
+.conversations-modal-form__input:focus,
+.conversations-modal-form__select:focus,
+.conversations-modal-form__textarea:focus {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px var(--color-primary-100);
+}
+
+.conversations-modal-form__input--error {
+  border-color: var(--color-danger) !important;
+}
+
+.conversations-modal-form__input--error:focus {
+  box-shadow: 0 0 0 3px var(--color-danger-light) !important;
+}
+
+.conversations-modal-form__error {
+  font-size: var(--font-size-xs);
+  color: var(--color-danger);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+.conversations-modal-form__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+
+/* Update Status Modal */
+.conversations-status-modal {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.conversations-status-modal__shortcuts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-4);
+}
+
+.status-shortcut-card {
+  border: 1px solid var(--color-gray-100);
+  padding: var(--space-4);
+  border-radius: var(--radius-lg);
+  background-color: var(--color-gray-25);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--space-3);
+  transition: all var(--transition-fast);
+}
+
+.status-shortcut-card:hover {
+  border-color: var(--color-gray-200);
+  box-shadow: var(--shadow-sm);
+}
+
+.status-shortcut-card h4 {
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-gray-800);
+}
+
+.status-shortcut-card p {
+  font-size: var(--font-size-sm);
+  color: var(--color-gray-500);
+  flex-grow: 1;
+}
+
+.status-divider {
+  display: flex;
+  align-items: center;
+  text-align: center;
+  color: var(--color-gray-400);
+  font-size: var(--font-size-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.status-divider::before,
+.status-divider::after {
+  content: '';
+  flex: 1;
+  border-bottom: 1px dashed var(--color-gray-200);
+}
+
+.status-divider:not(:empty)::before {
+  margin-right: 1em;
+}
+
+.status-divider:not(:empty)::after {
+  margin-left: 1em;
+}
