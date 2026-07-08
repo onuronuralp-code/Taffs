@@ -1,12 +1,22 @@
 import { createSlice } from '@reduxjs/toolkit';
 
+// Load sentMessages from localStorage for persistence across refreshes
+const loadSentMessages = () => {
+  try {
+    const stored = localStorage.getItem('dental_sentMessages');
+    return stored ? JSON.parse(stored) : [];
+  } catch {
+    return [];
+  }
+};
+
 const initialState = {
   selectedConversationId: null,
   selectedPatientId: null,
   sidebarCollapsed: false,
   activeModal: null, // 'addNote' | 'updateStatus' | 'scheduleFollowUp' | 'redirectDoctor' | null
   searchQuery: '',
-  sentMessages: [],
+  sentMessages: loadSentMessages(),
 };
 
 const uiSlice = createSlice({
@@ -33,6 +43,9 @@ const uiSlice = createSlice({
     },
     addSentMessage: (state, action) => {
       state.sentMessages.push(action.payload);
+      try {
+        localStorage.setItem('dental_sentMessages', JSON.stringify(state.sentMessages));
+      } catch { /* ignore */ }
     },
   },
 });
