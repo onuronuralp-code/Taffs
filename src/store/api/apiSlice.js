@@ -1,6 +1,7 @@
 import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react';
 import { doctors, assistants } from '../mockData/patients';
 import { appointments } from '../mockData/appointments';
+import { conversations as mockConversations } from '../mockData/conversations';
 
 export const apiSlice = createApi({
   reducerPath: 'api',
@@ -9,64 +10,89 @@ export const apiSlice = createApi({
   endpoints: (builder) => ({
     /* ========== CONVERSATIONS ========== */
     getConversations: builder.query({
-      query: (phone) => ({
-        url: '/conversations',
-        params: phone ? { phone } : undefined,
-      }),
-      transformResponse: (response) => {
-        if (!Array.isArray(response)) return [];
-        return response.map((c) => ({
-          id: c.session_id,
-          patientId: c.phone,
-          patientName: c.patient_name || c.phone || 'Bilinmeyen Hasta',
-          lastMessage: c.last_message?.text || '',
-          lastMessageTime: c.last_seen || new Date().toISOString(),
-          channel: 'web',
-          patientType: c.treatments?.length > 0 ? 'mevcut' : 'potansiyel',
-          actionNeeded: c.treatments?.length > 0 ? null : 'Takip gerekli',
-          unread: false,
-          isRisky: false,
-        }));
+      queryFn: async (phone, _queryApi, _extraOptions, baseQuery) => {
+        try {
+          const result = await baseQuery({
+            url: '/conversations',
+            params: phone ? { phone } : undefined,
+          });
+          if (result.error) throw result.error;
+          const response = result.data;
+          if (!Array.isArray(response) || response.length === 0) {
+            return { data: mockConversations };
+          }
+          return {
+            data: response.map((c) => ({
+              id: c.session_id,
+              patientId: c.phone,
+              patientName: c.patient_name || c.phone || 'Bilinmeyen Hasta',
+              lastMessage: c.last_message?.text || '',
+              lastMessageTime: c.last_seen || new Date().toISOString(),
+              channel: 'web',
+              patientType: c.treatments?.length > 0 ? 'mevcut' : 'potansiyel',
+              actionNeeded: c.treatments?.length > 0 ? null : 'Takip gerekli',
+              unread: false,
+              isRisky: false,
+            })),
+          };
+        } catch {
+          // Backend unreachable — use mock data
+          return { data: mockConversations };
+        }
       },
       providesTags: ['Conversations'],
     }),
 
     getConversationById: builder.query({
-      query: ({ sessionId }) => `/conversations/${sessionId}`,
-      transformResponse: (response, meta, { phone }) => {
-        if (!response) return null;
-        return {
-          id: response.session_id,
-          patientId: response.phone || phone || 'Unknown',
-          patientName: response.patient_name || response.phone || phone || 'Bilinmeyen Hasta',
-          lastMessage: response.messages?.[response.messages.length - 1]?.message || '',
-          lastMessageTime: new Date().toISOString(),
-          channel: 'web',
-          patientType: 'potansiyel',
-          lastDoctorNote: response.analysis?.doctor_note,
-          messages: (response.messages || []).map((m, idx) => ({
-            id: idx,
-            sender: m.role === 'user' ? 'Hasta' : (m.role === 'assistant' ? 'Dental AI Bot' : 'Admin'),
-            senderType: m.role === 'user' ? 'patient' : (m.role === 'assistant' ? 'ai' : 'staff'),
-            channel: 'web',
-            content: m.message,
-            time: new Date().toISOString(),
-          })),
-          status: {
-            lastPatientMessage: response.messages?.[response.messages.length - 1]?.message || '',
-            aiSummary: response.analysis?.reason || 'AI Analizi yapılıyor...',
-            expectedAction: response.analysis?.route || 'Yönlendirme bekleniyor',
-          },
-          analysis: response.analysis ? {
-            category: response.analysis.category,
-            intent: response.analysis.intent,
-            flags: response.analysis.flags || [],
-            route: response.analysis.route,
-            confidence: response.analysis.confidence,
-            reason: response.analysis.reason,
-            doctor_note: response.analysis.doctor_note,
-          } : null,
-        };
+      queryFn: async ({ sessionId, phone }, _queryApi, _extraOptions, baseQuery) => {
+        // First check mock data
+        const mockMatch = mockConversations.find((c) => c.id === sessionId);
+        if (mockMatch) {
+          return { data: mockMatch };
+        }
+        // Try backend
+        try {
+          const result = await baseQuery(`/conversations/${sessionId}`);
+          if (result.error) throw result.error;
+          const response = result.data;
+          if (!response) return { data: null };
+          return {
+            data: {
+              id: response.session_id,
+              patientId: response.phone || phone || 'Unknown',
+              patientName: response.patient_name || response.phone || phone || 'Bilinmeyen Hasta',
+              lastMessage: response.messages?.[response.messages.length - 1]?.message || '',
+              lastMessageTime: new Date().toISOString(),
+              channel: 'web',
+              patientType: 'potansiyel',
+              lastDoctorNote: response.analysis?.doctor_note,
+              messages: (response.messages || []).map((m, idx) => ({
+                id: idx,
+                sender: m.role === 'user' ? 'Hasta' : (m.role === 'assistant' ? 'Dental AI Bot' : 'Admin'),
+                senderType: m.role === 'user' ? 'patient' : (m.role === 'assistant' ? 'ai' : 'staff'),
+                channel: 'web',
+                content: m.message,
+                time: new Date().toISOString(),
+              })),
+              status: {
+                lastPatientMessage: response.messages?.[response.messages.length - 1]?.message || '',
+                aiSummary: response.analysis?.reason || 'AI Analizi yapılıyor...',
+                expectedAction: response.analysis?.route || 'Yönlendirme bekleniyor',
+              },
+              analysis: response.analysis ? {
+                category: response.analysis.category,
+                intent: response.analysis.intent,
+                flags: response.analysis.flags || [],
+                route: response.analysis.route,
+                confidence: response.analysis.confidence,
+                reason: response.analysis.reason,
+                doctor_note: response.analysis.doctor_note,
+              } : null,
+            },
+          };
+        } catch {
+          return { data: null };
+        }
       },
       providesTags: (result, error, { sessionId }) => [{ type: 'Conversations', id: sessionId }],
     }),
