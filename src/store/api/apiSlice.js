@@ -1,7 +1,4 @@
 import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react';
-import { doctors, assistants } from '../mockData/patients';
-import { appointments } from '../mockData/appointments';
-import { conversations as mockConversations } from '../mockData/conversations';
 
 export const apiSlice = createApi({
   reducerPath: 'api',
@@ -19,11 +16,12 @@ export const apiSlice = createApi({
           if (result.error) throw result.error;
           const response = result.data;
           if (!Array.isArray(response) || response.length === 0) {
-            return { data: mockConversations };
+            return { data: [] };
           }
           return {
             data: response.map((c) => ({
               id: c.session_id,
+              state: c.state,
               patientId: c.phone,
               patientName: c.patient_name || c.phone || 'Bilinmeyen Hasta',
               lastMessage: c.last_message?.text || '',
@@ -36,8 +34,7 @@ export const apiSlice = createApi({
             })),
           };
         } catch {
-          // Backend unreachable — use mock data
-          return { data: mockConversations };
+          return { data: [] };
         }
       },
       providesTags: ['Conversations'],
@@ -45,11 +42,6 @@ export const apiSlice = createApi({
 
     getConversationById: builder.query({
       queryFn: async ({ sessionId, phone }, _queryApi, _extraOptions, baseQuery) => {
-        // First check mock data
-        const mockMatch = mockConversations.find((c) => c.id === sessionId);
-        if (mockMatch) {
-          return { data: mockMatch };
-        }
         // Try backend
         try {
           const result = await baseQuery(`/conversations/${sessionId}`);
@@ -65,7 +57,7 @@ export const apiSlice = createApi({
               lastMessageTime: new Date().toISOString(),
               channel: 'web',
               patientType: 'potansiyel',
-              lastDoctorNote: response.analysis?.doctor_note,
+              lastDoctorNote: response.analysis?.doctor_note || (response.notes?.length > 0 ? response.notes[response.notes.length - 1].content || response.notes[response.notes.length - 1].note : null),
               messages: (response.messages || []).map((m, idx) => ({
                 id: idx,
                 sender: m.role === 'user' ? 'Hasta' : (m.role === 'assistant' ? 'Dental AI Bot' : 'Admin'),
@@ -129,6 +121,22 @@ export const apiSlice = createApi({
         method: 'POST',
         body: { note },
       }),
+      async onQueryStarted({ sessionId, note }, { dispatch, queryFulfilled }) {
+        // Optimistic update for getConversationById
+        // We might not know the phone here, but RTK Query allows updating if we know the cache key
+        const patchResult = dispatch(
+          apiSlice.util.updateQueryData('getConversationById', { sessionId }, (draft) => {
+            if (draft) {
+              draft.lastDoctorNote = note;
+            }
+          })
+        );
+        try {
+          await queryFulfilled;
+        } catch {
+          patchResult.undo();
+        }
+      },
       invalidatesTags: (result, error, { sessionId }) => [
         { type: 'Conversations', id: sessionId },
         'Conversations',
@@ -210,6 +218,19 @@ export const apiSlice = createApi({
       providesTags: (result, error, id) => [{ type: 'Patients', id }],
     }),
 
+    updatePatientName: builder.mutation({
+      query: ({ phone, name }) => ({
+        url: `/patients/${phone}`,
+        method: 'PUT',
+        body: { name },
+      }),
+      invalidatesTags: (result, error, { phone }) => [
+        { type: 'Patients', id: phone },
+        'Patients',
+        'Conversations',
+      ],
+    }),
+
     /* ========== DASHBOARD ========== */
     getDashboardStats: builder.query({
       query: () => '/dashboard/stats',
@@ -242,36 +263,26 @@ export const apiSlice = createApi({
       providesTags: ['Dashboard'],
     }),
 
-    /* ========== MOCK APPOINTMENTS, DOCTORS, ASSISTANTS ========== */
+    /* ========== APPOINTMENTS, DOCTORS, ASSISTANTS ========== */
+    // Backend'de bu endpointler olmadığı için 404 almamak adına boş veri dönüyoruz.
     getAppointments: builder.query({
-      queryFn: async () => {
-        return { data: appointments };
-      },
+      queryFn: () => ({ data: [] }),
       providesTags: ['Appointments'],
     }),
 
     addAppointment: builder.mutation({
-      queryFn: async (appointment) => {
-        const newAppointment = {
-          id: Date.now(),
-          ...appointment,
-          status: 'planlandı',
-        };
-        return { data: newAppointment };
+      queryFn: (appointment) => {
+        return { data: { id: Date.now(), ...appointment, status: 'planlandı' } };
       },
       invalidatesTags: ['Appointments'],
     }),
 
     getDoctors: builder.query({
-      queryFn: async () => {
-        return { data: doctors };
-      },
+      queryFn: () => ({ data: [] }),
     }),
 
     getAssistants: builder.query({
-      queryFn: async () => {
-        return { data: assistants };
-      },
+      queryFn: () => ({ data: [] }),
     }),
   }),
 });
@@ -287,6 +298,7 @@ export const {
   useMarkLostMutation,
   useGetPatientsQuery,
   useGetPatientByIdQuery,
+  useUpdatePatientNameMutation,
   useGetAppointmentsQuery,
   useAddAppointmentMutation,
   useGetDashboardStatsQuery,

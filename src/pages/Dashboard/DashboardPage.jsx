@@ -25,14 +25,26 @@ const iconColorMap = {
 };
 
 export default function DashboardPage() {
-  const { data: stats, isLoading } = useGetDashboardStatsQuery();
+  const { data: stats, isLoading, error } = useGetDashboardStatsQuery();
 
-  if (isLoading || !stats) {
+  if (isLoading) {
     return (
       <div className="dashboard">
         <div className="dashboard__loading">
           <div className="loading-spinner"></div>
           <span>Yükleniyor...</span>
+        </div>
+      </div>
+    );
+  }
+
+  if (error || !stats) {
+    return (
+      <div className="dashboard">
+        <div className="dashboard__error" style={{ textAlign: 'center', padding: '3rem' }}>
+          <FiAlertTriangle size={48} color="var(--color-danger)" style={{ marginBottom: '1rem' }} />
+          <h2>Gösterge Paneli Yüklenemedi</h2>
+          <p>Veriler alınırken bir hata oluştu. Lütfen arka ucun (backend) çalıştığından emin olun.</p>
         </div>
       </div>
     );
@@ -48,7 +60,7 @@ export default function DashboardPage() {
     { label: 'Bekleyen Takip', value: stats.pendingFollowUps, icon: FiClock, color: 'var(--color-gray-600)', bg: 'var(--color-gray-100)' },
   ];
 
-  const maxAppointment = Math.max(...stats.weeklyAppointments.map((d) => d.count));
+  const maxAppointment = Math.max(...(stats.weeklyAppointments?.map((d) => d.count) || [0]), 1);
 
   return (
     <div className="dashboard">

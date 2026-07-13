@@ -1,5 +1,6 @@
 import { NavLink, Outlet } from 'react-router-dom';
 import { useState } from 'react';
+import { useSendMessageMutation, useGetConversationsQuery } from '../store/api/apiSlice';
 import {
   FiHome, FiMessageSquare, FiFileText, FiClock,
   FiAlertTriangle, FiUsers, FiCalendar, FiBarChart2,
@@ -21,6 +22,34 @@ const navItems = [
 
 export default function MainLayout() {
   const [showUserMenu, setShowUserMenu] = useState(false);
+  const [demoMessage, setDemoMessage] = useState('');
+  const [sendMessage] = useSendMessageMutation();
+  const { data: conversations } = useGetConversationsQuery();
+
+  const handleDemoSubmit = async (e) => {
+    e.preventDefault();
+    if (!demoMessage.trim()) return;
+    try {
+      const msgText = demoMessage;
+      setDemoMessage('');
+      
+      const phone = "5551234567";
+      // Find an existing conversation for this phone
+      const activeConv = conversations?.find(c => c.patientId === phone || c.phone === phone);
+      const payload = { message: msgText, phone };
+      if (activeConv) {
+         payload.conversationId = activeConv.id;
+      }
+
+      // Hızlı görünüm (optimistic update) için event fırlatıyoruz
+      window.dispatchEvent(new CustomEvent('demoMessageSent', { detail: msgText }));
+      
+      await sendMessage(payload).unwrap();
+    } catch (error) {
+      console.error('Demo mesaj hatası:', error);
+      alert('Mesaj gönderilirken hata oluştu.');
+    }
+  };
 
   return (
     <div className="layout">
@@ -34,6 +63,23 @@ export default function MainLayout() {
             </svg>
           </div>
           <h1 className="navbar__title">Dental Clinic</h1>
+        </div>
+
+        {/* DEMO PATIENT INPUT */}
+        <div className="navbar__demo">
+          <form className="navbar__demo-form" onSubmit={handleDemoSubmit}>
+            <span className="navbar__demo-badge">🧪 Demo</span>
+            <input
+              type="text"
+              className="navbar__demo-input"
+              placeholder="Hasta WhatsApp'tan yazıyormuş gibi..."
+              value={demoMessage}
+              onChange={(e) => setDemoMessage(e.target.value)}
+            />
+            <button type="submit" className="navbar__demo-btn">
+              Gönder
+            </button>
+          </form>
         </div>
 
         <div className="navbar__actions">

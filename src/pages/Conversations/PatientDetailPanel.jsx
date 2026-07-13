@@ -1,11 +1,25 @@
 import { useState } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
 import { useGetPatientByIdQuery } from '../../store/api/apiSlice';
+import { openModal } from '../../store/slices/uiSlice';
 import { FiEdit2, FiPlusCircle, FiUser } from 'react-icons/fi';
 import { FaTooth } from 'react-icons/fa';
 import Avatar from '../../components/common/Avatar';
 import './PatientDetailPanel.css';
 
 export default function PatientDetailPanel({ patientId, conversation }) {
+  const dispatch = useDispatch();
+  const tempNotes = useSelector((state) => state.ui.tempDoctorNotes || {});
+  const tempNote = conversation ? tempNotes[conversation.id] : null;
+
+  const tempDoctors = useSelector((state) => state.ui.tempAssignedDoctors || {});
+  const tempDoctor = conversation ? tempDoctors[conversation.id] : null;
+
+  const tempPatientNames = useSelector((state) => state.ui.tempPatientNames || {});
+
+  const tempTreatments = useSelector((state) => state.ui.tempTreatments || {});
+  const currentTempTreatment = conversation ? tempTreatments[conversation.id] : null;
+
   const { data: patient, isLoading } = useGetPatientByIdQuery(patientId, {
     skip: !patientId,
   });
@@ -24,14 +38,18 @@ export default function PatientDetailPanel({ patientId, conversation }) {
 
   if (!patient) return null;
 
-  const patientName = patient.name !== patient.phone ? patient.name : (conversation?.patientName || patient.name);
+  const savedName = tempPatientNames[patientId];
+  const patientName = savedName || (patient.name !== patient.phone ? patient.name : (conversation?.patientName || patient.name));
   const patientPhone = patient.phone || '+90 531 123 45 67';
+  const displayNote = tempNote || conversation?.lastDoctorNote || patient?.lastDoctorNote;
+  const displayDoctor = tempDoctor || conversation?.assignedDoctor || patient?.doctor || 'Doktor Atanmadı';
+  const displayTreatment = currentTempTreatment || patient.treatmentTags?.[0] || 'Belirtilmemiş';
 
   return (
     <div className="patient-panel">
       {/* Header & Tabs */}
       <div className="patient-panel__header-section">
-        <h2 className="patient-panel__main-title">Banko Karar<br/>Paneli</h2>
+        <h2 className="patient-panel__main-title">Hasta Bilgisi</h2>
         <div className="patient-panel__tabs">
           <button 
             className={`patient-panel__tab ${activeTab === 'Özet' ? 'active' : ''}`}
@@ -66,26 +84,23 @@ export default function PatientDetailPanel({ patientId, conversation }) {
               </div>
             </div>
 
-            {/* Badge */}
-            <div className="patient-panel__badge-container">
-              <span className="patient-panel__status-badge patient-panel__status-badge--solid">Mevcut Hasta</span>
-            </div>
+
 
             {/* İlgili İşlemler */}
             <div className="patient-panel__section">
               <h4 className="patient-panel__section-title">İlgili İşlemler</h4>
               <div className="patient-panel__row">
                 <FaTooth className="patient-panel__icon-dark" />
-                <span className="patient-panel__text">{patient.treatmentTags?.[0] || 'Zirkonyum Kaplama'}</span>
+                <span className="patient-panel__text">{displayTreatment}</span>
               </div>
             </div>
 
             {/* Atanan Doktor */}
             <div className="patient-panel__section">
               <h4 className="patient-panel__section-title">Atanan Doktor</h4>
-              <div className="patient-panel__row">
+              <div className="patient-panel__row" onClick={() => dispatch(openModal('redirectDoctor'))} style={{ cursor: 'pointer' }}>
                 <FiUser className="patient-panel__icon-dark" />
-                <span className="patient-panel__text">{patient.doctor || 'Dt. Demet Horoz'}</span>
+                <span className="patient-panel__text">{displayDoctor}</span>
                 <FiEdit2 className="patient-panel__icon-edit" />
               </div>
             </div>
@@ -116,15 +131,6 @@ export default function PatientDetailPanel({ patientId, conversation }) {
               </div>
             </div>
 
-            {/* Son Doktor Notu */}
-            <div className="patient-panel__section">
-              <h4 className="patient-panel__section-title">Son Doktor Notu:</h4>
-              <p className="patient-panel__note-text">
-                {conversation?.lastDoctorNote || patient?.lastDoctorNote || 'Hasta zirkonyum kaplama için uygun. Muayene sonrası tedavi pl...'}
-              </p>
-              <a href="#" className="patient-panel__link" onClick={(e) => { e.preventDefault(); setActiveTab('Notlar'); }}>Tümünü Gör</a>
-            </div>
-
             {/* AI Analizi */}
             <div className="patient-panel__section">
               <h4 className="patient-panel__section-title">AI Analizi</h4>
@@ -140,7 +146,7 @@ export default function PatientDetailPanel({ patientId, conversation }) {
 
             {/* Support Box */}
             <div className="patient-panel__support">
-              <h4 className="patient-panel__support-title">Desteğe mi ihtiyacınızız</h4>
+              <h4 className="patient-panel__support-title">Desteğe mi ihtiyacınız var?</h4>
               <p className="patient-panel__support-desc">Ekibimizle hızlıca iletişime geçin.</p>
               <button className="patient-panel__support-btn">Destek Talebi Oluştur</button>
             </div>
@@ -149,14 +155,14 @@ export default function PatientDetailPanel({ patientId, conversation }) {
 
         {activeTab === 'Notlar' && (
           <div className="patient-panel__section" style={{ padding: '0 24px', flex: 1, display: 'flex', flexDirection: 'column', gap: '16px' }}>
-            {(conversation?.lastDoctorNote || patient?.lastDoctorNote) ? (
+            {displayNote ? (
               <div className="patient-panel__note-message">
                 <div className="patient-panel__note-header">
-                  <span className="patient-panel__note-sender">Doktor Notu</span>
+                  <span className="patient-panel__note-sender">Not</span>
                   <span className="patient-panel__note-time">Bugün</span>
                 </div>
                 <div className="patient-panel__note-bubble">
-                  {conversation?.lastDoctorNote || patient?.lastDoctorNote}
+                  {displayNote}
                 </div>
               </div>
             ) : (

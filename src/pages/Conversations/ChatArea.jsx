@@ -1,9 +1,9 @@
 import { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { useDispatch, useSelector } from 'react-redux';
-import { useSendMessageMutation } from '../../store/api/apiSlice';
-import { openModal, addSentMessage } from '../../store/slices/uiSlice';
-import { FiSend, FiUserPlus, FiRefreshCw, FiEdit3, FiCalendar } from 'react-icons/fi';
+import { useSendMessageMutation, useCloseSessionMutation, useUpdatePatientNameMutation } from '../../store/api/apiSlice';
+import { openModal, addSentMessage, addTempPatientName } from '../../store/slices/uiSlice';
+import { FiSend, FiUserPlus, FiRefreshCw, FiEdit3, FiCalendar, FiCheck } from 'react-icons/fi';
 import Avatar from '../../components/common/Avatar';
 import ChannelIcon from '../../components/common/ChannelIcon';
 import Button from '../../components/common/Button';
@@ -12,82 +12,40 @@ import './ChatArea.css';
 export default function ChatArea({ conversation, isLoading }) {
   const dispatch = useDispatch();
   const sentMessages = useSelector((state) => state.ui.sentMessages);
+  const tempPatientNames = useSelector((state) => state.ui.tempPatientNames || {});
+  
   const [sendMessage] = useSendMessageMutation();
+  const [closeSession] = useCloseSessionMutation();
+  const [updatePatientName] = useUpdatePatientNameMutation();
   const { register, handleSubmit, reset, setValue } = useForm();
 
   const [localMessages, setLocalMessages] = useState([]);
-  const [patientMsg, setPatientMsg] = useState('');
-  const [aiTyping, setAiTyping] = useState(false);
+  const [isEditingName, setIsEditingName] = useState(false);
+  const [newName, setNewName] = useState('');
 
   useEffect(() => {
     setLocalMessages([]);
   }, [conversation?.messages]);
 
-  const generateAiResponse = (patientMessage) => {
-    const msg = patientMessage.toLowerCase();
-
-    if (msg.includes('randevu') || msg.includes('appointment')) {
-      return 'Merhaba! Randevu oluşturmak için uygun gün ve saat tercihinizi belirtir misiniz? Hafta içi 09:00-18:00, Cumartesi 10:00-14:00 saatleri arasında hizmet vermekteyiz.';
-    }
-    if (msg.includes('fiyat') || msg.includes('ücret') || msg.includes('maliyet') || msg.includes('price')) {
-      return 'Tedavi fiyatlarımız yapılacak işleme göre değişiklik göstermektedir. Size en doğru bilgiyi verebilmemiz için ücretsiz muayene randevusu oluşturmamızı ister misiniz?';
-    }
-    if (msg.includes('ağrı') || msg.includes('acı') || msg.includes('sızı') || msg.includes('pain')) {
-      return 'Geçmiş olsun! Ağrınızın yeri ve ne zamandır devam ettiği hakkında bilgi verir misiniz? Acil durumda 0212 XXX XX XX numaramızdan bize ulaşabilirsiniz.';
-    }
-    if (msg.includes('diş') && (msg.includes('çek') || msg.includes('kır') || msg.includes('dol'))) {
-      return 'Bu tür işlemler için detaylı muayene gereklidir. En yakın zamana bir randevu ayarlayalım, doktorumuz durumu değerlendirecektir.';
-    }
-    if (msg.includes('beyazlatma') || msg.includes('whitening')) {
-      return 'Diş beyazlatma işlemimiz yaklaşık 1 saat sürmektedir. Ofis tipi ve ev tipi seçeneklerimiz mevcuttur. Detaylı bilgi için randevu oluşturabilir miyim?';
-    }
-    if (msg.includes('iptal') || msg.includes('cancel')) {
-      return 'Randevunuzu iptal etmek istediğinizi anlıyorum. Hangi tarihteki randevunuzu iptal etmemi istersiniz?';
-    }
-    if (msg.includes('teşekkür') || msg.includes('sağol') || msg.includes('thank')) {
-      return 'Rica ederim! Başka bir sorunuz olursa her zaman yazabilirsiniz. Sağlıklı günler dileriz! 😊';
-    }
-    if (msg.includes('merhaba') || msg.includes('selam') || msg.includes('hello') || msg.includes('hi')) {
-      return 'Merhaba! Dental Kliniğimize hoş geldiniz. Size nasıl yardımcı olabilirim?';
-    }
-    return 'Mesajınız alındı. En kısa sürede size yardımcı olacağız. Acil bir durumunuz varsa lütfen 0212 XXX XX XX numaramızı arayınız.';
-  };
-
-  const handlePatientSend = (e) => {
-    e.preventDefault();
-    if (!patientMsg.trim()) return;
-    const text = patientMsg;
-    setLocalMessages(prev => [
-      ...prev,
-      {
-        id: 'patient-' + Date.now(),
-        sender: conversation?.patientName || 'Hasta',
-        senderType: 'patient',
-        channel: conversation?.channel || 'whatsapp',
-        content: text,
-        time: new Date().toISOString()
-      }
-    ]);
-    setPatientMsg('');
-
-    // AI auto-reply after a short delay
-    setAiTyping(true);
-    setTimeout(() => {
-      const aiReply = generateAiResponse(text);
+  useEffect(() => {
+    const handleDemoMsg = (e) => {
+      const msgText = e.detail;
       setLocalMessages(prev => [
         ...prev,
         {
-          id: 'ai-' + Date.now(),
-          sender: 'AI Asistan',
-          senderType: 'ai',
-          channel: 'web',
-          content: aiReply,
+          id: 'local-demo-' + Date.now(),
+          sender: 'Hasta',
+          senderType: 'patient',
+          channel: 'whatsapp',
+          content: msgText,
           time: new Date().toISOString()
         }
       ]);
-      setAiTyping(false);
-    }, 1200 + Math.random() * 800);
-  };
+    };
+    
+    window.addEventListener('demoMessageSent', handleDemoMsg);
+    return () => window.removeEventListener('demoMessageSent', handleDemoMsg);
+  }, []);
 
   const onSubmit = async (data) => {
     if (!data.message.trim()) return;
@@ -152,29 +110,76 @@ export default function ChatArea({ conversation, isLoading }) {
     }
   };
 
+  const patientName = conversation ? (tempPatientNames[conversation.patientId] || conversation.patientName) : '';
+  const isUnknown = conversation ? (patientName === conversation.patientId || patientName === 'Bilinmeyen Hasta' || patientName === 'Unknown') : false;
+
+  const handleSaveContact = async () => {
+    if(newName.trim() && conversation) {
+      dispatch(addTempPatientName({ patientId: conversation.patientId, name: newName.trim() }));
+      try {
+        await updatePatientName({ phone: conversation.patientId, name: newName.trim() }).unwrap();
+      } catch (e) {
+        console.error("Failed to update patient name in backend:", e);
+      }
+      setIsEditingName(false);
+    }
+  };
+
   return (
     <div className="chat-area">
       {/* Scrollable Content */}
       <div className="chat-area__content">
-        <div className="chat-area__header-info" style={{ marginBottom: '1rem', paddingBottom: '1rem', borderBottom: '1px solid var(--color-gray-200)' }}>
-           <h2 style={{ fontSize: 'var(--font-size-xl)', color: 'var(--color-gray-900)', margin: 0 }}>{conversation.patientName}</h2>
+        <div className="chat-area__header-info" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', paddingBottom: '1rem', borderBottom: '1px solid var(--color-gray-200)' }}>
+          <div>
+            {isEditingName ? (
+              <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                <span style={{ fontSize: '14px', fontWeight: 'bold', color: 'var(--color-gray-700)' }}>{conversation.patientId}</span>
+                <input 
+                  autoFocus
+                  type="text" 
+                  value={newName} 
+                  onChange={(e) => setNewName(e.target.value)}
+                  placeholder="Kişi adı girin"
+                  style={{ padding: '6px 12px', borderRadius: '4px', border: '1px solid #ccc' }}
+                  onKeyDown={(e) => { if (e.key === 'Enter') handleSaveContact() }}
+                />
+                <Button size="sm" variant="primary" onClick={handleSaveContact} style={{ backgroundColor: '#16a34a', color: 'white', border: 'none' }}>Kaydet</Button>
+                <Button size="sm" variant="outline" onClick={() => setIsEditingName(false)}>İptal</Button>
+              </div>
+            ) : (
+              <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
+                <h2 style={{ fontSize: 'var(--font-size-xl)', color: 'var(--color-gray-900)', margin: 0 }}>
+                  {patientName}
+                </h2>
+                <Button 
+                  size="sm" 
+                  variant="outline" 
+                  onClick={() => { setIsEditingName(true); setNewName(isUnknown ? '' : patientName); }}
+                  style={isUnknown ? { backgroundColor: '#16a34a', color: 'white', border: 'none' } : {}}
+                >
+                  {isUnknown ? 'Kişiyi Kaydet' : 'İsmi Düzenle'}
+                </Button>
+              </div>
+            )}
+          </div>
         </div>
 
-        {/* Son Durum */}
-        <section className="chat-area__status">
-          <h3 className="chat-area__section-title">Son Durum</h3>
-          <div className="chat-area__status-body">
-            <p>
-              <strong>Son Hasta Mesajı:</strong> {conversation.status.lastPatientMessage}
-            </p>
-            <p>
-              <strong>AI Özeti:</strong> {conversation.status.aiSummary}
-            </p>
-            <p>
-              <strong>Beklenen Aksiyon:</strong> {conversation.status.expectedAction}
-            </p>
+        {/* AI SUMMARY & STATUS CARD */}
+        <div className="chat-area__summary-card">
+          <div className="summary-header">
+            <h3>AI Analizi & Hasta Durumu</h3>
           </div>
-        </section>
+          <div className="summary-content">
+            <div className="summary-item">
+              <span className="summary-label">Aksiyon / Yönlendirme:</span>
+              <span className="summary-value badge-status">{conversation.status?.expectedAction || 'Değerlendiriliyor...'}</span>
+            </div>
+            <div className="summary-item">
+              <span className="summary-label">Konuşma Özeti:</span>
+              <span className="summary-value text-summary">{conversation.status?.aiSummary || 'Analiz bekleniyor...'}</span>
+            </div>
+          </div>
+        </div>
 
         {/* Konuşma Geçmişi */}
         <section className="chat-area__history">
@@ -198,8 +203,19 @@ export default function ChatArea({ conversation, isLoading }) {
                       <span className="chat-message__sender"
                         style={getSenderColor(senderType) ? { color: getSenderColor(senderType) } : {}}
                       >
-                        {sender}
+                        {senderType === 'patient' ? (isUnknown ? conversation.patientId : patientName) : sender}
                       </span>
+                      {senderType === 'patient' && isUnknown && (
+                        <button 
+                           onClick={() => {
+                             setIsEditingName(true);
+                             setNewName('');
+                           }}
+                           style={{ fontSize: '12px', color: '#3B82F6', background: 'none', border: 'none', cursor: 'pointer', textDecoration: 'underline', padding: 0, marginLeft: '8px' }}
+                        >
+                          Kişiyi Kaydet
+                        </button>
+                      )}
                       <ChannelIcon channel={msg.channel} showLabel />
                     </div>
                     <span className="chat-message__time">
@@ -216,20 +232,6 @@ export default function ChatArea({ conversation, isLoading }) {
               );
             })}
           </div>
-          {aiTyping && (
-            <div className="chat-message chat-message--ai ai-typing-indicator">
-              <div className="chat-message__header">
-                <div className="chat-message__sender-info">
-                  <Avatar name="AI Asistan" size="xs" />
-                  <span className="chat-message__sender" style={{ color: '#3B82F6' }}>AI Asistan</span>
-                </div>
-              </div>
-              <div className="chat-message__content">
-                <span className="chat-message__dot" style={{ color: '#3B82F6' }}>★</span>
-                <p className="typing-dots">yazıyor<span>.</span><span>.</span><span>.</span></p>
-              </div>
-            </div>
-          )}
         </section>
       </div>
       {/* Action Buttons */}
@@ -240,71 +242,81 @@ export default function ChatArea({ conversation, isLoading }) {
         <Button
           variant="outline"
           size="sm"
+          icon={<FiUserPlus />}
+          onClick={() => dispatch(openModal('redirectDoctor'))}
+          id="btn-assign-doctor"
+        >
+          Doktor Ata
+        </Button>
+        <Button
+          variant="outline"
+          size="sm"
           icon={<FiEdit3 />}
           onClick={() => dispatch(openModal('addNote'))}
           id="btn-add-note"
         >
-          Doktor Notu Ekle
+          Not Ekle
+        </Button>
+        <Button 
+          size="sm" 
+          icon={<FiCheck />} 
+          onClick={() => dispatch(openModal('closeSessionNote'))} 
+          style={{ backgroundColor: '#16a34a', color: 'white', border: 'none', marginLeft: 'auto' }}
+        >
+          Sohbeti Bitir
         </Button>
       </div>
 
       {/* Quick Replies */}
       <div className="chat-area__quick-replies">
         <span className="quick-replies-label">Hızlı Yanıtlar:</span>
-        <button 
-          type="button" 
-          className="quick-reply-btn" 
-          onClick={() => setValue('message', "Randevunuz yarın saat 14:00'tedir. Lütfen 15 dakika erken geliniz.", { shouldValidate: true, shouldDirty: true })}
-        >
-          Randevu Hatırlatma
+        <button type="button" className="quick-reply-btn" onClick={() => setValue('message', "İmplant tedavisi hakkında detaylı bilgi almak ister misiniz? Ücretsiz muayene randevusu oluşturabiliriz.", { shouldValidate: true, shouldDirty: true })}>
+          İmplant
         </button>
-        <button 
-          type="button" 
-          className="quick-reply-btn"
-          onClick={() => setValue('message', 'Tedavi fiyatlarımız yapılacak işleme göre değişiklik göstermektedir. Ücretsiz muayene randevusu oluşturmak ister misiniz?', { shouldValidate: true, shouldDirty: true })}
-        >
-          Fiyat Bilgisi
+        <button type="button" className="quick-reply-btn" onClick={() => setValue('message', "Eksik dişleriniz için implant veya köprü tedavisi seçeneklerimiz mevcuttur. Detaylı muayene için sizi kliniğimize bekliyoruz.", { shouldValidate: true, shouldDirty: true })}>
+          Eksik Diş
         </button>
-        <button 
-          type="button" 
-          className="quick-reply-btn"
-          onClick={() => setValue('message', 'Tedaviniz sonrası hafif sızı normaldir. Ağrınız devam ederse kliniğimize ulaşabilirsiniz.', { shouldValidate: true, shouldDirty: true })}
-        >
-          Tedavi Sonrası Bilgi
+        <button type="button" className="quick-reply-btn" onClick={() => setValue('message', "Gülüş tasarımı (Hollywood Smile) ile hayalinizdeki gülüşe kavuşabilirsiniz. Randevu oluşturalım mı?", { shouldValidate: true, shouldDirty: true })}>
+          Gülüş
+        </button>
+        <button type="button" className="quick-reply-btn" onClick={() => setValue('message', "Geçmiş olsun. Acil durumlar için kliniğimize gelebilirsiniz veya 0212 XXX XX XX numarasından bize ulaşabilirsiniz.", { shouldValidate: true, shouldDirty: true })}>
+          Acil
+        </button>
+        <button type="button" className="quick-reply-btn" onClick={() => setValue('message', "Ortodonti (diş teli) tedavisi için uzman hekimimiz ücretsiz muayene ile tedavi planınızı çıkarabilir.", { shouldValidate: true, shouldDirty: true })}>
+          Diş Teli
+        </button>
+        <button type="button" className="quick-reply-btn" onClick={() => setValue('message', "Diş beyazlatma işlemi tek seansta tamamlanmaktadır. Güncel fiyat ve detaylı bilgi almak ister misiniz?", { shouldValidate: true, shouldDirty: true })}>
+          Beyazlatma
+        </button>
+        <button type="button" className="quick-reply-btn" onClick={() => setValue('message', "Size en uygun gün ve saat için hemen randevunuzu oluşturalım. Hangi gün size daha uygun olur?", { shouldValidate: true, shouldDirty: true })}>
+          Randevu
+        </button>
+        <button type="button" className="quick-reply-btn" onClick={() => setValue('message', "Anlıyorum. Size nasıl daha iyi yardımcı olabiliriz? Fiyat konusunda alternatif ödeme planlarımız da mevcuttur.", { shouldValidate: true, shouldDirty: true })}>
+          İtiraz
         </button>
       </div>
 
       {/* Reply Input */}
       <form className="chat-area__reply" onSubmit={handleSubmit(onSubmit)}>
-        <input
-          type="text"
+        <textarea
           className="chat-area__reply-input"
-          placeholder="Hastaya yanıt yazın..."
+          placeholder="Hastaya yanıt yazın... (Alt satıra geçmek için Shift+Enter)"
+          rows={2}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+              e.preventDefault();
+              handleSubmit(onSubmit)();
+            }
+          }}
           {...register('message', { required: true })}
           id="reply-input"
+          style={{ resize: 'none', fontFamily: 'inherit' }}
         />
         <Button type="submit" variant="primary" size="md" id="btn-send">
           Gönder
         </Button>
       </form>
 
-      {/* Patient Mock Input */}
-      <form className="chat-area__patient-mock" onSubmit={handlePatientSend}>
-        <div className="patient-mock__label">🧪 Hasta Simülasyonu</div>
-        <div className="patient-mock__row">
-          <input
-            type="text"
-            className="patient-mock__input"
-            placeholder="Hasta olarak mesaj yaz..."
-            value={patientMsg}
-            onChange={(e) => setPatientMsg(e.target.value)}
-            id="patient-mock-input"
-          />
-          <Button type="submit" variant="outline" size="sm" id="btn-patient-send">
-            Gönder
-          </Button>
-        </div>
-      </form>
 
     </div>
   );

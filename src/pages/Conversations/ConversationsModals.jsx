@@ -1,6 +1,7 @@
+import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useSelector, useDispatch } from 'react-redux';
-import { closeModal } from '../../store/slices/uiSlice';
+import { closeModal, addTempDoctorNote, addTempAssignedDoctor, addTempTreatment } from '../../store/slices/uiSlice';
 import {
   useAssignDoctorMutation,
   useAddDoctorNoteMutation,
@@ -28,15 +29,20 @@ export default function ConversationsModals() {
   const { register: regNote, handleSubmit: handleNote, reset: resetNote, formState: { errors: errorsNote } } = useForm();
   const { register: regLost, handleSubmit: handleLost, reset: resetLost, formState: { errors: errorsLost } } = useForm();
 
+  const [closeNote, setCloseNote] = useState('');
+  const [treatment, setTreatment] = useState('');
+
   if (!activeModal || !sessionId) return null;
 
   const onAssignSubmit = async (data) => {
+    dispatch(addTempAssignedDoctor({ sessionId, doctorName: data.doctorName }));
     await assignDoctor({ sessionId, doctorName: data.doctorName });
     resetAssign();
     dispatch(closeModal());
   };
 
   const onNoteSubmit = async (data) => {
+    dispatch(addTempDoctorNote({ sessionId, note: data.note }));
     await addDoctorNote({ sessionId, note: data.note });
     resetNote();
     dispatch(closeModal());
@@ -55,6 +61,24 @@ export default function ConversationsModals() {
 
   const handleClose = async () => {
     await closeSession(sessionId);
+    dispatch(closeModal());
+  };
+
+  const handleCloseNoteSubmit = async (e) => {
+    e.preventDefault();
+    let finalNote = closeNote.trim();
+    if (treatment.trim()) {
+      dispatch(addTempTreatment({ sessionId, treatment: treatment.trim() }));
+      finalNote = `İlgili İşlem: ${treatment.trim()}\n${finalNote}`.trim();
+    }
+    
+    if (finalNote) {
+      dispatch(addTempDoctorNote({ sessionId, note: finalNote }));
+      await addDoctorNote({ sessionId, note: finalNote });
+    }
+    await closeSession(sessionId);
+    setCloseNote('');
+    setTreatment('');
     dispatch(closeModal());
   };
 
@@ -92,18 +116,18 @@ export default function ConversationsModals() {
         </form>
       </Modal>
 
-      {/* 2. Add Doctor Note Modal */}
+      {/* 2. Add Note Modal */}
       <Modal
         isOpen={activeModal === 'addNote'}
         onClose={() => dispatch(closeModal())}
-        title="Doktor Notu Ekle"
+        title="Not Ekle"
       >
         <form className="conversations-modal-form" onSubmit={handleNote(onNoteSubmit)}>
           <div className="conversations-modal-form__field">
             <label className="conversations-modal-form__label">Not İçeriği *</label>
             <textarea
               className={`conversations-modal-form__textarea ${errorsNote.note ? 'conversations-modal-form__input--error' : ''}`}
-              placeholder="Doktor notunu buraya giriniz..."
+              placeholder="Notunuzu buraya giriniz..."
               rows={4}
               {...regNote('note', { required: 'Not boş olamaz' })}
             />
@@ -188,6 +212,42 @@ export default function ConversationsModals() {
             <Button variant="primary" onClick={() => dispatch(closeModal())}>Kaydet</Button>
           </div>
         </div>
+      </Modal>
+
+      {/* 5. Close Session with Note Modal */}
+      <Modal
+        isOpen={activeModal === 'closeSessionNote'}
+        onClose={() => { dispatch(closeModal()); setCloseNote(''); setTreatment(''); }}
+        title="Sohbeti Bitir"
+      >
+        <form className="conversations-modal-form" onSubmit={handleCloseNoteSubmit}>
+          <div className="conversations-modal-form__field">
+            <label className="conversations-modal-form__label">İlgili İşlem (Opsiyonel)</label>
+            <input
+              type="text"
+              className="conversations-modal-form__input"
+              placeholder="Örn: Zirkonyum Kaplama, İmplant..."
+              value={treatment}
+              onChange={(e) => setTreatment(e.target.value)}
+            />
+          </div>
+          <div className="conversations-modal-form__field">
+            <label className="conversations-modal-form__label">Kapanış Notu (İsteğe bağlı)</label>
+            <textarea
+              className="conversations-modal-form__textarea"
+              placeholder="Konuşma kapatılmadan önce eklenecek notu yazınız..."
+              rows={4}
+              value={closeNote}
+              onChange={(e) => setCloseNote(e.target.value)}
+            />
+          </div>
+          <div className="conversations-modal-form__actions">
+            <Button variant="ghost" onClick={() => { dispatch(closeModal()); setCloseNote(''); setTreatment(''); }} type="button">İptal</Button>
+            <Button variant="danger" type="submit" style={{ backgroundColor: '#dc2626', color: 'white', border: 'none' }}>
+              Notu Kaydet ve Sohbeti Bitir
+            </Button>
+          </div>
+        </form>
       </Modal>
     </>
   );

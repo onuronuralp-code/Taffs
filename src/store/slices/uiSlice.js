@@ -17,6 +17,10 @@ const initialState = {
   activeModal: null, // 'addNote' | 'updateStatus' | 'scheduleFollowUp' | 'redirectDoctor' | null
   searchQuery: '',
   sentMessages: loadSentMessages(),
+  tempDoctorNotes: {},
+  tempAssignedDoctors: {},
+  tempPatientNames: {},
+  tempTreatments: {},
 };
 
 const uiSlice = createSlice({
@@ -47,6 +51,22 @@ const uiSlice = createSlice({
         localStorage.setItem('dental_sentMessages', JSON.stringify(state.sentMessages));
       } catch { /* ignore */ }
     },
+    addTempDoctorNote: (state, action) => {
+      const { sessionId, note } = action.payload;
+      state.tempDoctorNotes[sessionId] = note;
+    },
+    addTempAssignedDoctor: (state, action) => {
+      const { sessionId, doctorName } = action.payload;
+      state.tempAssignedDoctors[sessionId] = doctorName;
+    },
+    addTempPatientName: (state, action) => {
+      const { patientId, name } = action.payload;
+      state.tempPatientNames[patientId] = name;
+    },
+    addTempTreatment: (state, action) => {
+      const { sessionId, treatment } = action.payload;
+      state.tempTreatments[sessionId] = treatment;
+    },
   },
 });
 
@@ -58,6 +78,10 @@ export const {
   closeModal,
   setSearchQuery,
   addSentMessage,
+  addTempDoctorNote,
+  addTempAssignedDoctor,
+  addTempPatientName,
+  addTempTreatment,
 } = uiSlice.actions;
 
 export default uiSlice.reducer;

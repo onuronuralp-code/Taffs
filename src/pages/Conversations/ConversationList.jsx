@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useDispatch } from 'react-redux';
+import { useDispatch, useSelector } from 'react-redux';
 import { setSelectedConversation, setSelectedPatient } from '../../store/slices/uiSlice';
 import { formatDistanceToNow } from 'date-fns';
 import { tr } from 'date-fns/locale';
@@ -10,11 +10,13 @@ import './ConversationList.css';
 
 export default function ConversationList({ conversations, selectedId }) {
   const dispatch = useDispatch();
+  const tempPatientNames = useSelector((state) => state.ui.tempPatientNames || {});
   const [searchQuery, setSearchQuery] = useState('');
 
-  const filtered = conversations.filter((c) =>
-    c.patientName.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  const filtered = conversations.filter((c) => {
+    const name = tempPatientNames[c.patientId] || c.patientName;
+    return name.toLowerCase().includes(searchQuery.toLowerCase());
+  });
 
   const handleSelect = (conversation) => {
     dispatch(setSelectedConversation(conversation.id));
@@ -63,8 +65,13 @@ export default function ConversationList({ conversations, selectedId }) {
             id={`conversation-${conversation.id}`}
           >
             <div className="conversation-card__top">
-              <span className="conversation-card__name">
-                {conversation.patientName}
+              <span className="conversation-card__name" style={{ display: 'flex', alignItems: 'center' }}>
+                {tempPatientNames[conversation.patientId] || conversation.patientName}
+                {conversation.state?.toLowerCase() === 'closed' && (
+                  <span style={{ color: '#16a34a', marginLeft: '6px', display: 'flex' }} title="Sohbet Kapatıldı">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M22 11.08V12a10 10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+                  </span>
+                )}
               </span>
               <span className="conversation-card__time">
                 {formatTime(conversation.lastMessageTime)}
@@ -77,17 +84,11 @@ export default function ConversationList({ conversations, selectedId }) {
 
             <div className="conversation-card__bottom">
               <div className="conversation-card__tags">
-                <Badge type={conversation.patientType} />
                 {conversation.isRisky && <Badge type="riskli" />}
               </div>
               <ChannelIcon channel={conversation.channel} showLabel />
             </div>
 
-            {conversation.actionNeeded && (
-              <div className="conversation-card__action">
-                {conversation.actionNeeded}
-              </div>
-            )}
           </div>
         ))}
 
