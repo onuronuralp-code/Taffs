@@ -3,14 +3,7 @@ import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react';
 export const apiSlice = createApi({
   reducerPath: 'api',
   baseQuery: fetchBaseQuery({ 
-    baseUrl: import.meta.env.VITE_API_URL || import.meta.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000',
-    prepareHeaders: (headers) => {
-      const apiKey = import.meta.env.VITE_API_KEY || import.meta.env.NEXT_PUBLIC_API_KEY;
-      if (apiKey) {
-        headers.set('x-api-key', apiKey);
-      }
-      return headers;
-    }
+    baseUrl: '/api' // API istekleri artık proxy üzerinden geçecek
   }),
   tagTypes: ['Conversations', 'Patients', 'Appointments', 'Dashboard'],
   endpoints: (builder) => ({
