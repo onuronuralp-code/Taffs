@@ -12,7 +12,7 @@ export default async function handler(req, res) {
       method: req.method,
       headers: {
         'Content-Type': req.headers['content-type'] || 'application/json',
-        'x-api-key': apiKey,
+        'x-api-key': encodeURIComponent(apiKey), // Encode non-ASCII characters
       },
     };
 
