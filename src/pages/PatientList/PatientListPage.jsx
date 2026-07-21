@@ -61,6 +61,7 @@ export default function PatientListPage() {
               <th>Telefon</th>
               <th>E-posta</th>
               <th>Tip</th>
+              <th>İşlem</th>
               <th>Doktor</th>
               <th>Son Ziyaret</th>
               <th>Öncelik</th>
@@ -86,6 +87,11 @@ export default function PatientListPage() {
                 <td className="patient-table__cell">{patient.phone}</td>
                 <td className="patient-table__cell">{patient.email}</td>
                 <td><Badge type={patient.patientType} /></td>
+                <td className="patient-table__cell">
+                  {patient.treatments?.length > 0 
+                    ? patient.treatments.join(', ') 
+                    : (patient.tempTreatment || '—')}
+                </td>
                 <td className="patient-table__cell">{patient.doctor || '—'}</td>
                 <td className="patient-table__cell">{patient.lastVisit || '—'}</td>
                 <td>

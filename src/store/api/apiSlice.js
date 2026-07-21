@@ -195,6 +195,7 @@ export const apiSlice = createApi({
           status: 'mevcut',
           lastVisit: p.last_seen || '',
           notes: '',
+          treatments: p.treatments || [],
         }));
       },
       providesTags: ['Patients'],
@@ -276,7 +277,16 @@ export const apiSlice = createApi({
       queryFn: (appointment) => {
         return { data: { id: Date.now(), ...appointment, status: 'planlandı' } };
       },
-      invalidatesTags: ['Appointments'],
+      async onQueryStarted(appointment, { dispatch, queryFulfilled }) {
+        try {
+          const { data: newAppointment } = await queryFulfilled;
+          dispatch(
+            apiSlice.util.updateQueryData('getAppointments', undefined, (draft) => {
+              draft.push(newAppointment);
+            })
+          );
+        } catch {}
+      },
     }),
 
     getDoctors: builder.query({

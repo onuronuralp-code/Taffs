@@ -8,6 +8,7 @@ import {
   useMarkConvertedMutation,
   useCloseSessionMutation,
   useMarkLostMutation,
+  apiSlice,
 } from '../../store/api/apiSlice';
 import Modal from '../../components/common/Modal';
 import Button from '../../components/common/Button';
@@ -18,6 +19,7 @@ export default function ConversationsModals() {
   const dispatch = useDispatch();
   const activeModal = useSelector((state) => state.ui.activeModal);
   const sessionId = useSelector((state) => state.ui.selectedConversationId);
+  const patientId = useSelector((state) => state.ui.selectedPatientId);
 
   const [assignDoctor] = useAssignDoctorMutation();
   const [addDoctorNote] = useAddDoctorNoteMutation();
@@ -70,6 +72,18 @@ export default function ConversationsModals() {
     if (treatment.trim()) {
       dispatch(addTempTreatment({ sessionId, treatment: treatment.trim() }));
       finalNote = `İlgili İşlem: ${treatment.trim()}\n${finalNote}`.trim();
+      
+      // Update patient list cache directly
+      if (patientId) {
+        dispatch(
+          apiSlice.util.updateQueryData('getPatients', undefined, (draft) => {
+            const patient = draft.find(p => p.phone === patientId || p.id === patientId);
+            if (patient) {
+              patient.tempTreatment = treatment.trim();
+            }
+          })
+        );
+      }
     }
     
     if (finalNote) {

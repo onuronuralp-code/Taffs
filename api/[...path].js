@@ -23,11 +23,12 @@ export default async function handler(req, res) {
       options.body = typeof req.body === 'string' ? req.body : JSON.stringify(req.body);
     }
 
+
     const response = await fetch(targetUrl, options);
-    
+
     // Copy response back to client
     const data = await response.text();
-    
+
     // Attempt to parse JSON if it is JSON
     try {
       res.status(response.status).json(JSON.parse(data));
