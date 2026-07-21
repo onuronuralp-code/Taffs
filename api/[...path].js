@@ -1,10 +1,12 @@
 export default async function handler(req, res) {
-  // Extract the original path, excluding '/api'
   const urlPath = req.url.replace(/^\/api/, '');
-  const backendUrl = process.env.BACKEND_API_URL || 'https://dental-plus-backend-production.up.railway.app';
-  const apiKey = process.env.BACKEND_API_KEY || 'KLİNİK2026!xyz';
+  const backendUrl = (process.env.BACKEND_API_URL || '').replace(/\/$/, '');
+  const apiKey = process.env.BACKEND_API_KEY || '';
 
-  // Construct the target URL
+  if (!backendUrl.startsWith('http')) {
+    return res.status(500).json({ error: 'Proxy error', details: 'BACKEND_API_URL env var is missing or invalid' });
+  }
+
   const targetUrl = `${backendUrl}${urlPath}`;
 
   try {
@@ -12,7 +14,7 @@ export default async function handler(req, res) {
       method: req.method,
       headers: {
         'Content-Type': req.headers['content-type'] || 'application/json',
-        'x-api-key': encodeURIComponent(apiKey), // Encode non-ASCII characters
+        'X-API-Key': apiKey,
       },
     };
 
