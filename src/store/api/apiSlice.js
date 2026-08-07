@@ -3,7 +3,14 @@ import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react';
 export const apiSlice = createApi({
   reducerPath: 'api',
   baseQuery: fetchBaseQuery({ 
-    baseUrl: '/api' // API istekleri artık proxy üzerinden geçecek
+    baseUrl: '/api',
+    prepareHeaders: (headers) => {
+      const token = localStorage.getItem('dental_token');
+      if (token) {
+        headers.set('Authorization', `Bearer ${token}`);
+      }
+      return headers;
+    },
   }),
   tagTypes: ['Conversations', 'Patients', 'Appointments', 'Dashboard'],
   endpoints: (builder) => ({
@@ -119,7 +126,7 @@ export const apiSlice = createApi({
 
     addDoctorNote: builder.mutation({
       query: ({ sessionId, note }) => ({
-        url: `/sessions/${sessionId}/doctor-note`,
+        url: `/sessions/${sessionId}/notes`,
         method: 'POST',
         body: { note },
       }),
@@ -143,6 +150,11 @@ export const apiSlice = createApi({
         { type: 'Conversations', id: sessionId },
         'Conversations',
       ],
+    }),
+
+    getConversationSummary: builder.query({
+      query: (sessionId) => `/conversations/${sessionId}/summary`,
+      providesTags: (result, error, sessionId) => [{ type: 'Conversations', id: `SUMMARY_${sessionId}` }],
     }),
 
     markConverted: builder.mutation({
@@ -296,12 +308,30 @@ export const apiSlice = createApi({
     getAssistants: builder.query({
       queryFn: () => ({ data: [] }),
     }),
+
+    /* ========== AUTH ========== */
+    loginUser: builder.mutation({
+      query: ({ email, password }) => ({
+        url: '/auth/login',
+        method: 'POST',
+        body: { email, password },
+      }),
+    }),
+
+    registerUser: builder.mutation({
+      query: ({ name, email, password, clinic_name }) => ({
+        url: '/auth/register',
+        method: 'POST',
+        body: { name, email, password, clinic_name },
+      }),
+    }),
   }),
 });
 
 export const {
   useGetConversationsQuery,
   useGetConversationByIdQuery,
+  useGetConversationSummaryQuery,
   useSendMessageMutation,
   useAssignDoctorMutation,
   useAddDoctorNoteMutation,
@@ -316,4 +346,6 @@ export const {
   useGetDashboardStatsQuery,
   useGetDoctorsQuery,
   useGetAssistantsQuery,
+  useLoginUserMutation,
+  useRegisterUserMutation,
 } = apiSlice;

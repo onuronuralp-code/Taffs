@@ -1,5 +1,7 @@
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { useSelector } from 'react-redux';
 import MainLayout from './layouts/MainLayout';
+import AuthPage from './pages/Auth/AuthPage';
 import DashboardPage from './pages/Dashboard/DashboardPage';
 import ConversationsPage from './pages/Conversations/ConversationsPage';
 import OpenRecordsPage from './pages/OpenRecords/OpenRecordsPage';
@@ -10,11 +12,26 @@ import AppointmentsPage from './pages/Appointments/AppointmentsPage';
 import ReportsPage from './pages/Reports/ReportsPage';
 import SettingsPage from './pages/Settings/SettingsPage';
 
+function ProtectedRoute({ children }) {
+  const isAuthenticated = useSelector((state) => state.auth?.isAuthenticated);
+  if (!isAuthenticated) {
+    return <Navigate to="/login" replace />;
+  }
+  return children;
+}
+
 function App() {
   return (
     <BrowserRouter>
       <Routes>
-        <Route element={<MainLayout />}>
+        <Route path="/login" element={<AuthPage />} />
+        <Route
+          element={
+            <ProtectedRoute>
+              <MainLayout />
+            </ProtectedRoute>
+          }
+        >
           <Route index element={<DashboardPage />} />
           <Route path="konusmalar" element={<ConversationsPage />} />
           <Route path="acik-kayitlar" element={<OpenRecordsPage />} />
@@ -25,6 +42,7 @@ function App() {
           <Route path="raporlar" element={<ReportsPage />} />
           <Route path="ayarlar" element={<SettingsPage />} />
         </Route>
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>
   );

@@ -1,9 +1,9 @@
 import { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { useDispatch, useSelector } from 'react-redux';
-import { useSendMessageMutation, useCloseSessionMutation, useUpdatePatientNameMutation } from '../../store/api/apiSlice';
+import { useSendMessageMutation, useCloseSessionMutation, useUpdatePatientNameMutation, useGetConversationSummaryQuery } from '../../store/api/apiSlice';
 import { openModal, addSentMessage, addTempPatientName } from '../../store/slices/uiSlice';
-import { FiSend, FiUserPlus, FiRefreshCw, FiEdit3, FiCalendar, FiCheck } from 'react-icons/fi';
+import { FiSend, FiUserPlus, FiRefreshCw, FiEdit3, FiCalendar, FiCheck, FiFileText, FiDownload } from 'react-icons/fi';
 import Avatar from '../../components/common/Avatar';
 import ChannelIcon from '../../components/common/ChannelIcon';
 import Button from '../../components/common/Button';
@@ -17,7 +17,11 @@ export default function ChatArea({ conversation, isLoading }) {
   const [sendMessage] = useSendMessageMutation();
   const [closeSession] = useCloseSessionMutation();
   const [updatePatientName] = useUpdatePatientNameMutation();
-  const { register, handleSubmit, reset, setValue } = useForm();
+  const { register, handleSubmit, reset } = useForm();
+
+  const { data: summaryData, isLoading: isSummaryLoading } = useGetConversationSummaryQuery(conversation?.id, {
+    skip: !conversation?.id,
+  });
 
   const [localMessages, setLocalMessages] = useState([]);
   const [isEditingName, setIsEditingName] = useState(false);
@@ -29,7 +33,10 @@ export default function ChatArea({ conversation, isLoading }) {
 
   useEffect(() => {
     const handleDemoMsg = (e) => {
-      const msgText = e.detail;
+      const detail = e.detail;
+      // Support both old (string) and new (object) format
+      const msgText = typeof detail === 'string' ? detail : (detail?.text || '');
+      const attachments = typeof detail === 'object' ? (detail?.attachments || []) : [];
       setLocalMessages(prev => [
         ...prev,
         {
@@ -38,6 +45,7 @@ export default function ChatArea({ conversation, isLoading }) {
           senderType: 'patient',
           channel: 'whatsapp',
           content: msgText,
+          attachments,
           time: new Date().toISOString()
         }
       ]);
@@ -176,7 +184,21 @@ export default function ChatArea({ conversation, isLoading }) {
             </div>
             <div className="summary-item">
               <span className="summary-label">Konuşma Özeti:</span>
-              <span className="summary-value text-summary">{conversation.status?.aiSummary || 'Analiz bekleniyor...'}</span>
+              <span className="summary-value text-summary">
+                {isSummaryLoading ? 'Analiz bekleniyor...' : (summaryData?.ozet || 'Özet bulunamadı.')}
+              </span>
+            </div>
+            <div className="summary-item" style={{ marginTop: '8px' }}>
+              <span className="summary-label">Niyet:</span>
+              <span className="summary-value" style={{ fontWeight: 500 }}>
+                {isSummaryLoading ? '...' : (summaryData?.niyet || '-')}
+              </span>
+            </div>
+            <div className="summary-item" style={{ marginTop: '8px' }}>
+              <span className="summary-label">Risk Durumu:</span>
+              <span className={`summary-value ${summaryData?.risk === 'Yüksek' ? 'text-danger' : ''}`} style={{ fontWeight: 500 }}>
+                {isSummaryLoading ? '...' : (summaryData?.risk || '-')}
+              </span>
             </div>
           </div>
         </div>
@@ -226,7 +248,36 @@ export default function ChatArea({ conversation, isLoading }) {
                     {senderType !== 'patient' && (
                       <span className="chat-message__dot" style={{ color: getSenderColor(senderType) || 'var(--color-gray-400)' }}>★</span>
                     )}
-                    <p>{msg.content}</p>
+                    <div className="chat-message__body">
+                      {msg.content && <p>{msg.content}</p>}
+                      {msg.attachments && msg.attachments.length > 0 && (
+                        <div className="chat-message__attachments">
+                          {msg.attachments.map((att) => (
+                            <div key={att.id} className="chat-message__attachment">
+                              {att.type.startsWith('image/') ? (
+                                <a href={att.dataUrl} target="_blank" rel="noopener noreferrer">
+                                  <img
+                                    src={att.dataUrl}
+                                    alt={att.name}
+                                    className="chat-message__attachment-img"
+                                  />
+                                </a>
+                              ) : (
+                                <a
+                                  href={att.dataUrl}
+                                  download={att.name}
+                                  className="chat-message__attachment-file"
+                                >
+                                  <FiFileText size={18} />
+                                  <span className="chat-message__attachment-name">{att.name}</span>
+                                  <FiDownload size={14} className="chat-message__attachment-dl" />
+                                </a>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
                   </div>
                 </div>
               );
@@ -267,34 +318,7 @@ export default function ChatArea({ conversation, isLoading }) {
         </Button>
       </div>
 
-      {/* Quick Replies */}
-      <div className="chat-area__quick-replies">
-        <span className="quick-replies-label">Hızlı Yanıtlar:</span>
-        <button type="button" className="quick-reply-btn" onClick={() => setValue('message', "İmplant tedavisi hakkında detaylı bilgi almak ister misiniz? Ücretsiz muayene randevusu oluşturabiliriz.", { shouldValidate: true, shouldDirty: true })}>
-          İmplant
-        </button>
-        <button type="button" className="quick-reply-btn" onClick={() => setValue('message', "Eksik dişleriniz için implant veya köprü tedavisi seçeneklerimiz mevcuttur. Detaylı muayene için sizi kliniğimize bekliyoruz.", { shouldValidate: true, shouldDirty: true })}>
-          Eksik Diş
-        </button>
-        <button type="button" className="quick-reply-btn" onClick={() => setValue('message', "Gülüş tasarımı (Hollywood Smile) ile hayalinizdeki gülüşe kavuşabilirsiniz. Randevu oluşturalım mı?", { shouldValidate: true, shouldDirty: true })}>
-          Gülüş
-        </button>
-        <button type="button" className="quick-reply-btn" onClick={() => setValue('message', "Geçmiş olsun. Acil durumlar için kliniğimize gelebilirsiniz veya 0212 XXX XX XX numarasından bize ulaşabilirsiniz.", { shouldValidate: true, shouldDirty: true })}>
-          Acil
-        </button>
-        <button type="button" className="quick-reply-btn" onClick={() => setValue('message', "Ortodonti (diş teli) tedavisi için uzman hekimimiz ücretsiz muayene ile tedavi planınızı çıkarabilir.", { shouldValidate: true, shouldDirty: true })}>
-          Diş Teli
-        </button>
-        <button type="button" className="quick-reply-btn" onClick={() => setValue('message', "Diş beyazlatma işlemi tek seansta tamamlanmaktadır. Güncel fiyat ve detaylı bilgi almak ister misiniz?", { shouldValidate: true, shouldDirty: true })}>
-          Beyazlatma
-        </button>
-        <button type="button" className="quick-reply-btn" onClick={() => setValue('message', "Size en uygun gün ve saat için hemen randevunuzu oluşturalım. Hangi gün size daha uygun olur?", { shouldValidate: true, shouldDirty: true })}>
-          Randevu
-        </button>
-        <button type="button" className="quick-reply-btn" onClick={() => setValue('message', "Anlıyorum. Size nasıl daha iyi yardımcı olabiliriz? Fiyat konusunda alternatif ödeme planlarımız da mevcuttur.", { shouldValidate: true, shouldDirty: true })}>
-          İtiraz
-        </button>
-      </div>
+
 
       {/* Reply Input */}
       <form className="chat-area__reply" onSubmit={handleSubmit(onSubmit)}>

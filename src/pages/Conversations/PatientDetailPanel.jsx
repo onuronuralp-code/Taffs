@@ -131,18 +131,6 @@ export default function PatientDetailPanel({ patientId, conversation }) {
               </div>
             </div>
 
-            {/* AI Analizi */}
-            <div className="patient-panel__section">
-              <h4 className="patient-panel__section-title">AI Analizi</h4>
-              <div className="patient-panel__ai-row">
-                <span className="patient-panel__ai-label">Niyet:</span>
-                <span className="patient-panel__ai-value">{conversation?.analysis?.intent || 'Yeni akış bekleniyor'}</span>
-              </div>
-              <div className="patient-panel__ai-row">
-                <span className="patient-panel__ai-label">Risk:</span>
-                <span className="patient-panel__ai-value">{conversation?.analysis?.risk || 'Güvenli'}</span>
-              </div>
-            </div>
 
             {/* Support Box */}
             <div className="patient-panel__support">

@@ -1,10 +1,12 @@
-import { NavLink, Outlet } from 'react-router-dom';
-import { useState } from 'react';
+import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { useState, useRef } from 'react';
+import { useSelector, useDispatch } from 'react-redux';
 import { useSendMessageMutation, useGetConversationsQuery } from '../store/api/apiSlice';
+import { logout } from '../store/slices/authSlice';
 import {
   FiHome, FiMessageSquare, FiFileText, FiClock,
   FiAlertTriangle, FiUsers, FiCalendar, FiBarChart2,
-  FiSettings, FiBell, FiChevronDown,
+  FiSettings, FiBell, FiChevronDown, FiPaperclip, FiX, FiImage,
 } from 'react-icons/fi';
 import './MainLayout.css';
 
@@ -21,17 +23,59 @@ const navItems = [
 ];
 
 export default function MainLayout() {
+  const dispatch = useDispatch();
+  const navigate = useNavigate();
+  const user = useSelector((state) => state.auth?.user);
+
   const [showUserMenu, setShowUserMenu] = useState(false);
   const [demoMessage, setDemoMessage] = useState('');
+  const [demoFiles, setDemoFiles] = useState([]);
+  const demoFileInputRef = useRef(null);
   const [sendMessage] = useSendMessageMutation();
   const { data: conversations } = useGetConversationsQuery();
 
+  const handleLogout = () => {
+    dispatch(logout());
+    navigate('/login');
+  };
+
+  const handleDemoFileSelect = (e) => {
+    const files = Array.from(e.target.files || []);
+    if (files.length === 0) return;
+
+    files.forEach((file) => {
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        setDemoFiles((prev) => [
+          ...prev,
+          {
+            id: Date.now() + '-' + Math.random().toString(36).slice(2, 8),
+            name: file.name,
+            type: file.type,
+            size: file.size,
+            dataUrl: ev.target.result,
+          },
+        ]);
+      };
+      reader.readAsDataURL(file);
+    });
+
+    // Reset so the same file can be re-selected
+    if (demoFileInputRef.current) demoFileInputRef.current.value = '';
+  };
+
+  const removeDemoFile = (fileId) => {
+    setDemoFiles((prev) => prev.filter((f) => f.id !== fileId));
+  };
+
   const handleDemoSubmit = async (e) => {
     e.preventDefault();
-    if (!demoMessage.trim()) return;
+    if (!demoMessage.trim() && demoFiles.length === 0) return;
     try {
       const msgText = demoMessage;
+      const attachments = [...demoFiles];
       setDemoMessage('');
+      setDemoFiles([]);
       
       const phone = "5551234567";
       // Find an existing conversation for this phone
@@ -42,7 +86,9 @@ export default function MainLayout() {
       }
 
       // Hızlı görünüm (optimistic update) için event fırlatıyoruz
-      window.dispatchEvent(new CustomEvent('demoMessageSent', { detail: msgText }));
+      window.dispatchEvent(new CustomEvent('demoMessageSent', {
+        detail: { text: msgText, attachments },
+      }));
       
       await sendMessage(payload).unwrap();
     } catch (error) {
@@ -69,6 +115,32 @@ export default function MainLayout() {
         <div className="navbar__demo">
           <form className="navbar__demo-form" onSubmit={handleDemoSubmit}>
             <span className="navbar__demo-badge">🧪 Demo</span>
+
+            {/* File previews */}
+            {demoFiles.length > 0 && (
+              <div className="navbar__demo-previews">
+                {demoFiles.map((f) => (
+                  <div key={f.id} className="navbar__demo-preview-item">
+                    {f.type.startsWith('image/') ? (
+                      <img src={f.dataUrl} alt={f.name} className="navbar__demo-preview-img" />
+                    ) : (
+                      <span className="navbar__demo-preview-file">
+                        <FiFileText size={14} />
+                        <span className="navbar__demo-preview-name">{f.name}</span>
+                      </span>
+                    )}
+                    <button
+                      type="button"
+                      className="navbar__demo-preview-remove"
+                      onClick={() => removeDemoFile(f.id)}
+                    >
+                      <FiX size={12} />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+
             <input
               type="text"
               className="navbar__demo-input"
@@ -76,6 +148,27 @@ export default function MainLayout() {
               value={demoMessage}
               onChange={(e) => setDemoMessage(e.target.value)}
             />
+
+            {/* Hidden file input */}
+            <input
+              ref={demoFileInputRef}
+              type="file"
+              multiple
+              accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.txt"
+              style={{ display: 'none' }}
+              onChange={handleDemoFileSelect}
+            />
+
+            {/* Attachment button */}
+            <button
+              type="button"
+              className="navbar__demo-attach-btn"
+              onClick={() => demoFileInputRef.current?.click()}
+              title="Dosya / görsel ekle"
+            >
+              <FiPaperclip size={16} />
+            </button>
+
             <button type="submit" className="navbar__demo-btn">
               Gönder
             </button>
@@ -89,13 +182,12 @@ export default function MainLayout() {
           </button>
 
           <div className="navbar__user" onClick={() => setShowUserMenu(!showUserMenu)}>
-            <span className="navbar__user-name">Admin User</span>
+            <span className="navbar__user-name">{user?.name || 'Admin User'}</span>
             <FiChevronDown className={`navbar__user-chevron ${showUserMenu ? 'navbar__user-chevron--open' : ''}`} />
 
             {showUserMenu && (
               <div className="navbar__user-menu">
-                <button className="navbar__user-menu-item">Profil</button>
-                <button className="navbar__user-menu-item">Çıkış Yap</button>
+                <button className="navbar__user-menu-item" onClick={handleLogout}>Çıkış Yap</button>
               </div>
             )}
           </div>
