@@ -1,0 +1,151 @@
+.open-records-page {
+  padding: var(--space-6);
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.open-records-page__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: var(--space-5);
+}
+
+.open-records-page__title {
+  font-size: var(--font-size-3xl);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-gray-900);
+}
+
+.open-records-page__subtitle {
+  font-size: var(--font-size-md);
+  color: var(--color-gray-500);
+  margin-top: var(--space-1);
+}
+
+.open-records-page__toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  margin-bottom: var(--space-4);
+  flex-wrap: wrap;
+}
+
+.open-records-page__search {
+  flex: 1;
+  min-width: 260px;
+  max-width: 400px;
+}
+
+.open-records-page__tabs {
+  display: flex;
+  gap: var(--space-2);
+  background: var(--color-gray-100);
+  padding: 4px;
+  border-radius: var(--radius-lg);
+}
+
+.open-records-tab {
+  padding: 6px 14px;
+  border: none;
+  background: transparent;
+  color: var(--color-gray-600);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.open-records-tab--active {
+  background: white;
+  color: var(--color-primary);
+  box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+}
+
+.open-records-page__table-wrapper {
+  flex: 1;
+  overflow: auto;
+  background: white;
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--color-gray-200);
+  box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+}
+
+.open-records-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.open-records-table th {
+  position: sticky;
+  top: 0;
+  background: var(--color-gray-50);
+  padding: 12px 16px;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-gray-500);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  border-bottom: 1px solid var(--color-gray-200);
+  z-index: 2;
+}
+
+.open-records-table td {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--color-gray-100);
+  font-size: var(--font-size-sm);
+  color: var(--color-gray-800);
+}
+
+.open-records-table tr:hover {
+  background: var(--color-gray-50);
+}
+
+.open-records-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 9999px;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+}
+
+.open-records-badge--queue {
+  background: #FEF3C7;
+  color: #92400E;
+}
+
+.open-records-badge--waiting_customer {
+  background: #E0E7FF;
+  color: #3730A3;
+}
+
+.open-records-badge--banko {
+  background: #DCFCE7;
+  color: #166534;
+}
+
+.open-records-badge--doc {
+  background: #FEE2E2;
+  color: #991B1B;
+}
+
+.open-records-badge--default {
+  background: var(--color-gray-100);
+  color: var(--color-gray-700);
+}
+
+.open-records-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 4rem 1rem;
+  color: var(--color-gray-400);
+  text-align: center;
+  gap: var(--space-2);
+}

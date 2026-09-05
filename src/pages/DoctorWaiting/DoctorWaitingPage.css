@@ -1,0 +1,125 @@
+.doctor-waiting-page {
+  padding: var(--space-6);
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.doctor-waiting-page__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: var(--space-5);
+}
+
+.doctor-waiting-page__title {
+  font-size: var(--font-size-3xl);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-gray-900);
+}
+
+.doctor-waiting-page__subtitle {
+  font-size: var(--font-size-md);
+  color: var(--color-gray-500);
+  margin-top: var(--space-1);
+}
+
+.doctor-waiting-page__grid {
+  flex: 1;
+  overflow: auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+  gap: var(--space-4);
+  align-content: start;
+}
+
+.doctor-card {
+  background: white;
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--color-gray-200);
+  padding: var(--space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.doctor-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+}
+
+.doctor-card__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+
+.doctor-card__patient {
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-gray-900);
+}
+
+.doctor-card__urgency {
+  padding: 2px 8px;
+  border-radius: var(--radius-md);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+}
+
+.doctor-card__urgency--high {
+  background: #FEE2E2;
+  color: #DC2626;
+}
+
+.doctor-card__urgency--medium {
+  background: #FEF3C7;
+  color: #D97706;
+}
+
+.doctor-card__urgency--normal {
+  background: #F3F4F6;
+  color: #4B5563;
+}
+
+.doctor-card__body {
+  font-size: var(--font-size-sm);
+  color: var(--color-gray-700);
+  line-height: 1.5;
+  background: var(--color-gray-50);
+  padding: var(--space-3);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--color-gray-100);
+}
+
+.doctor-card__note-form {
+  display: flex;
+  gap: var(--space-2);
+  margin-top: auto;
+}
+
+.doctor-card__note-input {
+  flex: 1;
+  padding: 8px 12px;
+  font-size: var(--font-size-sm);
+  border: 1px solid var(--color-gray-200);
+  border-radius: var(--radius-md);
+  outline: none;
+}
+
+.doctor-card__note-input:focus {
+  border-color: var(--color-primary);
+}
+
+.doctor-waiting-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  color: var(--color-gray-400);
+  gap: var(--space-2);
+}

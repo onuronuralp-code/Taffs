@@ -1,4 +1,8 @@
-import { useGetDashboardStatsQuery } from '../../store/api/apiSlice';
+import {
+  useGetDashboardStatsQuery,
+  useGetRiskySessionsQuery,
+  useGetSessionsQuery,
+} from '../../store/api/apiSlice';
 import { formatDistanceToNow } from 'date-fns';
 import { tr } from 'date-fns/locale';
 import {
@@ -26,6 +30,8 @@ const iconColorMap = {
 
 export default function DashboardPage() {
   const { data: stats, isLoading, error } = useGetDashboardStatsQuery();
+  const { data: riskySessions } = useGetRiskySessionsQuery();
+  const { data: sessions } = useGetSessionsQuery();
 
   if (isLoading) {
     return (
@@ -50,14 +56,22 @@ export default function DashboardPage() {
     );
   }
 
+  const openCount = sessions
+    ? sessions.filter((s) => s.state !== 'closed' && s.state !== 'booked').length
+    : (stats.openConversations || 0);
+  const riskyCount = riskySessions?.length || 0;
+  const followUpCount = sessions
+    ? sessions.filter((s) => s.journey_stage === 'FOLLOW_UP_REQUIRED').length
+    : 0;
+
   const statCards = [
     { label: 'Toplam Hasta', value: stats.totalPatients, icon: FiUsers, color: 'var(--color-primary)', bg: 'var(--color-primary-50)' },
     { label: 'Bugünkü Randevu', value: stats.todayAppointments, icon: FiCalendar, color: 'var(--color-success)', bg: 'var(--color-success-light)' },
-    { label: 'Açık Konuşmalar', value: stats.openConversations, icon: FiMessageSquare, color: 'var(--channel-instagram)', bg: '#FDF2F8' },
-    { label: 'Riskli Hastalar', value: stats.riskyPatients, icon: FiAlertTriangle, color: 'var(--color-danger)', bg: 'var(--color-danger-light)' },
+    { label: 'Açık Konuşmalar', value: openCount, icon: FiMessageSquare, color: 'var(--channel-instagram)', bg: '#FDF2F8' },
+    { label: 'Riskli Hastalar', value: riskyCount, icon: FiAlertTriangle, color: 'var(--color-danger)', bg: 'var(--color-danger-light)' },
     { label: 'Haftalık Yeni Hasta', value: stats.weeklyNewPatients, icon: FiUserPlus, color: 'var(--channel-phone)', bg: '#EEF2FF' },
     { label: 'Tamamlanan Tedavi', value: stats.completedTreatments, icon: FiCheckCircle, color: 'var(--color-success-dark)', bg: 'var(--color-success-light)' },
-    { label: 'Bekleyen Takip', value: stats.pendingFollowUps, icon: FiClock, color: 'var(--color-gray-600)', bg: 'var(--color-gray-100)' },
+    { label: 'Bekleyen Takip', value: followUpCount, icon: FiClock, color: 'var(--color-gray-600)', bg: 'var(--color-gray-100)' },
   ];
 
   const maxAppointment = Math.max(...(stats.weeklyAppointments?.map((d) => d.count) || [0]), 1);

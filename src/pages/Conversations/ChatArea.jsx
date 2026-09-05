@@ -1,9 +1,15 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useForm } from 'react-hook-form';
 import { useDispatch, useSelector } from 'react-redux';
-import { useSendMessageMutation, useCloseSessionMutation, useUpdatePatientNameMutation, useGetConversationSummaryQuery } from '../../store/api/apiSlice';
+import {
+  useSendMessageMutation,
+  useCloseSessionMutation,
+  useUpdatePatientNameMutation,
+  useGetConversationSummaryQuery,
+  useUploadSessionImageMutation,
+} from '../../store/api/apiSlice';
 import { openModal, addSentMessage, addTempPatientName } from '../../store/slices/uiSlice';
-import { FiSend, FiUserPlus, FiRefreshCw, FiEdit3, FiCalendar, FiCheck, FiFileText, FiDownload } from 'react-icons/fi';
+import { FiSend, FiUserPlus, FiRefreshCw, FiEdit3, FiCalendar, FiCheck, FiFileText, FiDownload, FiImage } from 'react-icons/fi';
 import Avatar from '../../components/common/Avatar';
 import ChannelIcon from '../../components/common/ChannelIcon';
 import Button from '../../components/common/Button';
@@ -17,6 +23,8 @@ export default function ChatArea({ conversation, isLoading }) {
   const [sendMessage] = useSendMessageMutation();
   const [closeSession] = useCloseSessionMutation();
   const [updatePatientName] = useUpdatePatientNameMutation();
+  const [uploadImage, { isLoading: isUploadingImage }] = useUploadSessionImageMutation();
+  const imageInputRef = useRef(null);
   const { register, handleSubmit, reset } = useForm();
 
   const { data: summaryData, isLoading: isSummaryLoading } = useGetConversationSummaryQuery(conversation?.id, {
@@ -61,7 +69,7 @@ export default function ChatArea({ conversation, isLoading }) {
     const msgText = data.message;
     reset();
     
-    // Add message locally only — no API call
+    // Add message locally for immediate UI responsiveness
     setLocalMessages(prev => [
       ...prev,
       {
@@ -75,6 +83,31 @@ export default function ChatArea({ conversation, isLoading }) {
     ]);
 
     dispatch(addSentMessage(msgText));
+
+    try {
+      await sendMessage({
+        conversationId: conversation?.id,
+        message: msgText,
+        phone: conversation?.patientId,
+      }).unwrap();
+    } catch (err) {
+      console.error('Mesaj gönderim hatası:', err);
+    }
+  };
+
+  const handleImageUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file || !conversation?.id) return;
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('caption', file.name);
+    try {
+      await uploadImage({ sessionId: conversation.id, formData }).unwrap();
+      alert('Görsel oturuma başarıyla yüklendi!');
+    } catch (err) {
+      alert(`Görsel yüklenemedi: ${err?.data?.detail || err.message}`);
+    }
+    if (imageInputRef.current) imageInputRef.current.value = '';
   };
 
   if (isLoading) {
@@ -322,6 +355,24 @@ export default function ChatArea({ conversation, isLoading }) {
 
       {/* Reply Input */}
       <form className="chat-area__reply" onSubmit={handleSubmit(onSubmit)}>
+        <input
+          type="file"
+          ref={imageInputRef}
+          onChange={handleImageUpload}
+          accept="image/*"
+          style={{ display: 'none' }}
+        />
+        <Button
+          type="button"
+          variant="outline"
+          size="md"
+          icon={<FiImage />}
+          onClick={() => imageInputRef.current?.click()}
+          disabled={isUploadingImage}
+          title="Görsel / Röntgen Yükle"
+        >
+          {isUploadingImage ? '...' : ''}
+        </Button>
         <textarea
           className="chat-area__reply-input"
           placeholder="Hastaya yanıt yazın... (Alt satıra geçmek için Shift+Enter)"

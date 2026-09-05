@@ -10,12 +10,21 @@ export default async function handler(req, res) {
   const targetUrl = `${backendUrl}${urlPath}`;
 
   try {
+    const headers = {
+      'Content-Type': req.headers['content-type'] || 'application/json',
+      'X-API-Key': apiKey,
+    };
+
+    if (req.headers['authorization']) {
+      headers['Authorization'] = req.headers['authorization'];
+    }
+    if (req.headers['x-user-id']) {
+      headers['X-User-Id'] = req.headers['x-user-id'];
+    }
+
     const options = {
       method: req.method,
-      headers: {
-        'Content-Type': req.headers['content-type'] || 'application/json',
-        'X-API-Key': apiKey,
-      },
+      headers,
     };
 
     // Forward the body if present

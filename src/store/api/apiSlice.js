@@ -9,10 +9,31 @@ export const apiSlice = createApi({
       if (token) {
         headers.set('Authorization', `Bearer ${token}`);
       }
+      const userStr = localStorage.getItem('dental_user');
+      if (userStr) {
+        try {
+          const user = JSON.parse(userStr);
+          if (user?.id) {
+            headers.set('X-User-Id', String(user.id));
+          }
+        } catch {}
+      }
       return headers;
     },
   }),
-  tagTypes: ['Conversations', 'Patients', 'Appointments', 'Dashboard'],
+  tagTypes: [
+    'Conversations',
+    'Patients',
+    'Appointments',
+    'Dashboard',
+    'Sessions',
+    'RiskySessions',
+    'Knowledge',
+    'Users',
+    'InternalNotes',
+    'RoleLabels',
+    'Metrics',
+  ],
   endpoints: (builder) => ({
     /* ========== CONVERSATIONS ========== */
     getConversations: builder.query({
@@ -325,6 +346,166 @@ export const apiSlice = createApi({
         body: { name, email, password, clinic_name },
       }),
     }),
+
+    /* ========== SESSIONS & OPERATIONS ========== */
+    getSessions: builder.query({
+      query: (params) => ({
+        url: '/sessions',
+        params: params || undefined,
+      }),
+      providesTags: ['Sessions'],
+    }),
+
+    getSessionById: builder.query({
+      query: (sessionId) => `/sessions/${sessionId}`,
+      providesTags: (result, error, sessionId) => [{ type: 'Sessions', id: sessionId }],
+    }),
+
+    getRiskySessions: builder.query({
+      query: () => '/sessions/risky',
+      providesTags: ['RiskySessions'],
+    }),
+
+    refreshRiskySessions: builder.mutation({
+      query: (hours = 24) => ({
+        url: `/sessions/risky/refresh?hours=${hours}`,
+        method: 'POST',
+      }),
+      invalidatesTags: ['RiskySessions', 'Sessions', 'Dashboard'],
+    }),
+
+    getSessionConfig: builder.query({
+      query: () => '/sessions/config',
+    }),
+
+    getBankoConversionMetrics: builder.query({
+      query: () => '/sessions/metrics/banko-conversions',
+      providesTags: ['Metrics'],
+    }),
+
+    mentionUser: builder.mutation({
+      query: ({ sessionId, userId }) => ({
+        url: `/sessions/${sessionId}/mentions`,
+        method: 'POST',
+        body: { user_id: userId },
+      }),
+      invalidatesTags: (result, error, { sessionId }) => [{ type: 'Sessions', id: sessionId }],
+    }),
+
+    /* ========== PATIENT ATTACHMENTS ========== */
+    uploadSessionImage: builder.mutation({
+      query: ({ sessionId, formData }) => ({
+        url: `/sessions/${sessionId}/images`,
+        method: 'POST',
+        body: formData,
+      }),
+      invalidatesTags: (result, error, { sessionId }) => [
+        { type: 'Conversations', id: sessionId },
+        { type: 'Sessions', id: sessionId },
+      ],
+    }),
+
+    /* ========== INTERNAL NOTES ========== */
+    getInternalNotes: builder.query({
+      query: (conversationId) => `/conversations/${conversationId}/internal-notes`,
+      providesTags: (result, error, conversationId) => [{ type: 'InternalNotes', id: conversationId }],
+    }),
+
+    createInternalNote: builder.mutation({
+      query: ({ conversationId, content }) => ({
+        url: `/conversations/${conversationId}/internal-notes`,
+        method: 'POST',
+        body: { content },
+      }),
+      invalidatesTags: (result, error, { conversationId }) => [{ type: 'InternalNotes', id: conversationId }],
+    }),
+
+    updateInternalNote: builder.mutation({
+      query: ({ conversationId, noteId, content }) => ({
+        url: `/conversations/${conversationId}/internal-notes/${noteId}`,
+        method: 'PATCH',
+        body: { content },
+      }),
+      invalidatesTags: (result, error, { conversationId }) => [{ type: 'InternalNotes', id: conversationId }],
+    }),
+
+    deleteInternalNote: builder.mutation({
+      query: ({ conversationId, noteId }) => ({
+        url: `/conversations/${conversationId}/internal-notes/${noteId}`,
+        method: 'DELETE',
+      }),
+      invalidatesTags: (result, error, { conversationId }) => [{ type: 'InternalNotes', id: conversationId }],
+    }),
+
+    /* ========== SETTINGS & KNOWLEDGE ========== */
+    getKnowledgeDocuments: builder.query({
+      query: () => '/settings/knowledge',
+      transformResponse: (response) => response?.documents || [],
+      providesTags: ['Knowledge'],
+    }),
+
+    uploadKnowledgeDocument: builder.mutation({
+      query: (formData) => ({
+        url: '/settings/knowledge',
+        method: 'POST',
+        body: formData,
+      }),
+      invalidatesTags: ['Knowledge'],
+    }),
+
+    deleteKnowledgeDocument: builder.mutation({
+      query: (documentId) => ({
+        url: `/settings/knowledge/${documentId}`,
+        method: 'DELETE',
+      }),
+      invalidatesTags: ['Knowledge'],
+    }),
+
+    getRoleLabels: builder.query({
+      query: () => '/clinics/current/settings/role-labels',
+      providesTags: ['RoleLabels'],
+    }),
+
+    updateRoleLabels: builder.mutation({
+      query: (roleLabels) => ({
+        url: '/clinics/current/settings/role-labels',
+        method: 'PATCH',
+        body: roleLabels,
+      }),
+      invalidatesTags: ['RoleLabels'],
+    }),
+
+    /* ========== USER MANAGEMENT ========== */
+    getUsers: builder.query({
+      query: () => '/users',
+      providesTags: ['Users'],
+    }),
+
+    createUser: builder.mutation({
+      query: (userData) => ({
+        url: '/users',
+        method: 'POST',
+        body: userData,
+      }),
+      invalidatesTags: ['Users'],
+    }),
+
+    updateUser: builder.mutation({
+      query: ({ id, ...patch }) => ({
+        url: `/users/${id}`,
+        method: 'PATCH',
+        body: patch,
+      }),
+      invalidatesTags: ['Users'],
+    }),
+
+    deleteUser: builder.mutation({
+      query: (id) => ({
+        url: `/users/${id}`,
+        method: 'DELETE',
+      }),
+      invalidatesTags: ['Users'],
+    }),
   }),
 });
 
@@ -348,4 +529,25 @@ export const {
   useGetAssistantsQuery,
   useLoginUserMutation,
   useRegisterUserMutation,
+  useGetSessionsQuery,
+  useGetSessionByIdQuery,
+  useGetRiskySessionsQuery,
+  useRefreshRiskySessionsMutation,
+  useGetSessionConfigQuery,
+  useGetBankoConversionMetricsQuery,
+  useMentionUserMutation,
+  useUploadSessionImageMutation,
+  useGetInternalNotesQuery,
+  useCreateInternalNoteMutation,
+  useUpdateInternalNoteMutation,
+  useDeleteInternalNoteMutation,
+  useGetKnowledgeDocumentsQuery,
+  useUploadKnowledgeDocumentMutation,
+  useDeleteKnowledgeDocumentMutation,
+  useGetRoleLabelsQuery,
+  useUpdateRoleLabelsMutation,
+  useGetUsersQuery,
+  useCreateUserMutation,
+  useUpdateUserMutation,
+  useDeleteUserMutation,
 } = apiSlice;

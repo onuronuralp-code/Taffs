@@ -1,8 +1,13 @@
 import { useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { useGetPatientByIdQuery } from '../../store/api/apiSlice';
+import {
+  useGetPatientByIdQuery,
+  useGetInternalNotesQuery,
+  useCreateInternalNoteMutation,
+  useDeleteInternalNoteMutation,
+} from '../../store/api/apiSlice';
 import { openModal } from '../../store/slices/uiSlice';
-import { FiEdit2, FiPlusCircle, FiUser } from 'react-icons/fi';
+import { FiEdit2, FiPlusCircle, FiUser, FiTrash2, FiSend } from 'react-icons/fi';
 import { FaTooth } from 'react-icons/fa';
 import Avatar from '../../components/common/Avatar';
 import './PatientDetailPanel.css';
@@ -24,7 +29,36 @@ export default function PatientDetailPanel({ patientId, conversation }) {
     skip: !patientId,
   });
 
+  const { data: internalNotes, refetch: refetchInternalNotes } = useGetInternalNotesQuery(
+    conversation?.id,
+    { skip: !conversation?.id }
+  );
+  const [createNote, { isLoading: isCreatingNote }] = useCreateInternalNoteMutation();
+  const [deleteNote] = useDeleteInternalNoteMutation();
+  const [newNote, setNewNote] = useState('');
+
   const [activeTab, setActiveTab] = useState('Özet');
+
+  const handleAddNote = async (e) => {
+    e.preventDefault();
+    if (!newNote.trim() || !conversation?.id) return;
+    try {
+      await createNote({ conversationId: conversation.id, content: newNote.trim() }).unwrap();
+      setNewNote('');
+      refetchInternalNotes();
+    } catch (err) {
+      console.error('İç not eklenemedi:', err);
+    }
+  };
+
+  const handleDeleteInternalNote = async (noteId) => {
+    try {
+      await deleteNote({ conversationId: conversation.id, noteId }).unwrap();
+      refetchInternalNotes();
+    } catch (err) {
+      console.error('İç not silinemedi:', err);
+    }
+  };
 
   if (!patientId || isLoading) {
     return (
@@ -142,20 +176,66 @@ export default function PatientDetailPanel({ patientId, conversation }) {
         )}
 
         {activeTab === 'Notlar' && (
-          <div className="patient-panel__section" style={{ padding: '0 24px', flex: 1, display: 'flex', flexDirection: 'column', gap: '16px' }}>
-            {displayNote ? (
-              <div className="patient-panel__note-message">
-                <div className="patient-panel__note-header">
-                  <span className="patient-panel__note-sender">Not</span>
-                  <span className="patient-panel__note-time">Bugün</span>
+          <div className="patient-panel__section" style={{ padding: '0 24px', flex: 1, display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <form onSubmit={handleAddNote} style={{ display: 'flex', gap: '8px' }}>
+              <input
+                type="text"
+                value={newNote}
+                onChange={(e) => setNewNote(e.target.value)}
+                placeholder="İç not yazın..."
+                style={{ flex: 1, padding: '8px 12px', borderRadius: '6px', border: '1px solid #ddd', fontSize: '13px' }}
+              />
+              <button
+                type="submit"
+                disabled={isCreatingNote || !newNote.trim()}
+                style={{
+                  background: 'var(--color-primary)',
+                  color: 'white',
+                  border: 'none',
+                  borderRadius: '6px',
+                  padding: '8px 12px',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                }}
+              >
+                <FiSend size={14} />
+              </button>
+            </form>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', overflowY: 'auto', maxHeight: '350px' }}>
+              {Array.isArray(internalNotes) && internalNotes.length > 0 ? (
+                internalNotes.map((note) => (
+                  <div key={note.id} className="patient-panel__note-message" style={{ position: 'relative' }}>
+                    <div className="patient-panel__note-header">
+                      <span className="patient-panel__note-sender">{note.author_name || 'Personel'}</span>
+                      <span className="patient-panel__note-time">
+                        {note.created_at ? new Date(note.created_at).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }) : ''}
+                      </span>
+                    </div>
+                    <div className="patient-panel__note-bubble" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                      <span>{note.content}</span>
+                      <button
+                        onClick={() => handleDeleteInternalNote(note.id)}
+                        style={{ background: 'transparent', border: 'none', color: '#999', cursor: 'pointer', padding: '2px' }}
+                        title="Notu Sil"
+                      >
+                        <FiTrash2 size={13} />
+                      </button>
+                    </div>
+                  </div>
+                ))
+              ) : displayNote ? (
+                <div className="patient-panel__note-message">
+                  <div className="patient-panel__note-header">
+                    <span className="patient-panel__note-sender">Doktor Notu</span>
+                  </div>
+                  <div className="patient-panel__note-bubble">{displayNote}</div>
                 </div>
-                <div className="patient-panel__note-bubble">
-                  {displayNote}
-                </div>
-              </div>
-            ) : (
-              <div className="patient-panel__empty" style={{ margin: 'auto' }}>Henüz bir not eklenmemiş.</div>
-            )}
+              ) : (
+                <div className="patient-panel__empty" style={{ margin: 'auto' }}>Henüz bir not eklenmemiş.</div>
+              )}
+            </div>
           </div>
         )}
 
