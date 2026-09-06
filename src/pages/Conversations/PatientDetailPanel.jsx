@@ -8,7 +8,6 @@ import {
 } from '../../store/api/apiSlice';
 import { openModal } from '../../store/slices/uiSlice';
 import { FiEdit2, FiPlusCircle, FiUser, FiTrash2, FiSend } from 'react-icons/fi';
-import { FaTooth } from 'react-icons/fa';
 import Avatar from '../../components/common/Avatar';
 import './PatientDetailPanel.css';
 
@@ -21,9 +20,6 @@ export default function PatientDetailPanel({ patientId, conversation }) {
   const tempDoctor = conversation ? tempDoctors[conversation.id] : null;
 
   const tempPatientNames = useSelector((state) => state.ui.tempPatientNames || {});
-
-  const tempTreatments = useSelector((state) => state.ui.tempTreatments || {});
-  const currentTempTreatment = conversation ? tempTreatments[conversation.id] : null;
 
   const { data: patient, isLoading } = useGetPatientByIdQuery(patientId, {
     skip: !patientId,
@@ -77,7 +73,6 @@ export default function PatientDetailPanel({ patientId, conversation }) {
   const patientPhone = patient.phone || '+90 531 123 45 67';
   const displayNote = tempNote || conversation?.lastDoctorNote || patient?.lastDoctorNote;
   const displayDoctor = tempDoctor || conversation?.assignedDoctor || patient?.doctor || 'Doktor Atanmadı';
-  const displayTreatment = currentTempTreatment || patient.treatmentTags?.[0] || 'Belirtilmemiş';
 
   return (
     <div className="patient-panel">
@@ -119,15 +114,6 @@ export default function PatientDetailPanel({ patientId, conversation }) {
             </div>
 
 
-
-            {/* İlgili İşlemler */}
-            <div className="patient-panel__section">
-              <h4 className="patient-panel__section-title">İlgili İşlemler</h4>
-              <div className="patient-panel__row">
-                <FaTooth className="patient-panel__icon-dark" />
-                <span className="patient-panel__text">{displayTreatment}</span>
-              </div>
-            </div>
 
             {/* Atanan Doktor */}
             <div className="patient-panel__section">
