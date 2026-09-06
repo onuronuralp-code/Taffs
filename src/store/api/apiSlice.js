@@ -48,12 +48,13 @@ export const apiSlice = createApi({
           if (!Array.isArray(response) || response.length === 0) {
             return { data: [] };
           }
+          const savedNames = JSON.parse(localStorage.getItem('dental_patientNames') || '{}');
           return {
             data: response.map((c) => ({
               id: c.session_id,
               state: c.state,
               patientId: c.phone,
-              patientName: c.patient_name || c.phone || 'Bilinmeyen Hasta',
+              patientName: (c.phone && savedNames[c.phone]) || c.patient_name || c.phone || 'Bilinmeyen Hasta',
               lastMessage: c.last_message?.text || '',
               lastMessageTime: c.last_seen || new Date().toISOString(),
               channel: 'web',
@@ -78,11 +79,13 @@ export const apiSlice = createApi({
           if (result.error) throw result.error;
           const response = result.data;
           if (!response) return { data: null };
+          const savedNames = JSON.parse(localStorage.getItem('dental_patientNames') || '{}');
+          const targetPhone = response.phone || phone;
           return {
             data: {
               id: response.session_id,
-              patientId: response.phone || phone || 'Unknown',
-              patientName: response.patient_name || response.phone || phone || 'Bilinmeyen Hasta',
+              patientId: targetPhone || 'Unknown',
+              patientName: (targetPhone && savedNames[targetPhone]) || response.patient_name || targetPhone || 'Bilinmeyen Hasta',
               lastMessage: response.messages?.[response.messages.length - 1]?.message || '',
               lastMessageTime: new Date().toISOString(),
               channel: 'web',
@@ -217,9 +220,10 @@ export const apiSlice = createApi({
       query: () => '/patients',
       transformResponse: (response) => {
         if (!Array.isArray(response)) return [];
+        const savedNames = JSON.parse(localStorage.getItem('dental_patientNames') || '{}');
         return response.map((p, idx) => ({
           id: idx,
-          name: p.name || p.phone || 'Hasta',
+          name: (p.phone && savedNames[p.phone]) || p.name || p.phone || 'Hasta',
           phone: p.phone || '',
           email: p.email || '',
           age: p.age || 30,
@@ -236,12 +240,14 @@ export const apiSlice = createApi({
 
     getPatientById: builder.query({
       query: (phone) => `/patients/${phone}`,
-      transformResponse: (response) => {
+      transformResponse: (response, meta, arg) => {
         if (!response) return null;
+        const targetPhone = response.phone || arg;
+        const savedNames = JSON.parse(localStorage.getItem('dental_patientNames') || '{}');
         return {
-          id: response.phone,
-          name: response.phone || 'Hasta',
-          phone: response.phone || '',
+          id: targetPhone,
+          name: (targetPhone && savedNames[targetPhone]) || response.name || targetPhone || 'Hasta',
+          phone: targetPhone || '',
           email: '',
           age: 30,
           gender: 'Belirtilmemiş',
@@ -260,6 +266,16 @@ export const apiSlice = createApi({
         method: 'PUT',
         body: { name },
       }),
+      async onQueryStarted({ phone, name }, { queryFulfilled }) {
+        try {
+          const savedNames = JSON.parse(localStorage.getItem('dental_patientNames') || '{}');
+          savedNames[phone] = name;
+          localStorage.setItem('dental_patientNames', JSON.stringify(savedNames));
+        } catch {}
+        try {
+          await queryFulfilled;
+        } catch { /* ignore */ }
+      },
       invalidatesTags: (result, error, { phone }) => [
         { type: 'Patients', id: phone },
         'Patients',

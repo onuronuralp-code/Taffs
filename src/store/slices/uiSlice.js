@@ -10,6 +10,16 @@ const loadSentMessages = () => {
   }
 };
 
+// Load saved patient names from localStorage for persistence across refreshes
+const loadSavedPatientNames = () => {
+  try {
+    const stored = localStorage.getItem('dental_patientNames');
+    return stored ? JSON.parse(stored) : {};
+  } catch {
+    return {};
+  }
+};
+
 const initialState = {
   selectedConversationId: null,
   selectedPatientId: null,
@@ -19,7 +29,7 @@ const initialState = {
   sentMessages: loadSentMessages(),
   tempDoctorNotes: {},
   tempAssignedDoctors: {},
-  tempPatientNames: {},
+  tempPatientNames: loadSavedPatientNames(),
   tempTreatments: {},
 };
 
@@ -62,6 +72,9 @@ const uiSlice = createSlice({
     addTempPatientName: (state, action) => {
       const { patientId, name } = action.payload;
       state.tempPatientNames[patientId] = name;
+      try {
+        localStorage.setItem('dental_patientNames', JSON.stringify(state.tempPatientNames));
+      } catch { /* ignore */ }
     },
     addTempTreatment: (state, action) => {
       const { sessionId, treatment } = action.payload;
