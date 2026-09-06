@@ -168,43 +168,44 @@ export default function ChatArea({ conversation, isLoading }) {
 
   return (
     <div className="chat-area">
+      {/* Fixed Header */}
+      <div className="chat-area__header-info">
+        <div>
+          {isEditingName ? (
+            <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+              <span style={{ fontSize: '14px', fontWeight: 'bold', color: 'var(--color-gray-700)' }}>{conversation.patientId}</span>
+              <input 
+                autoFocus
+                type="text" 
+                value={newName} 
+                onChange={(e) => setNewName(e.target.value)}
+                placeholder="Kişi adı girin"
+                style={{ padding: '6px 12px', borderRadius: '4px', border: '1px solid #ccc' }}
+                onKeyDown={(e) => { if (e.key === 'Enter') handleSaveContact() }}
+              />
+              <Button size="sm" variant="primary" onClick={handleSaveContact} style={{ backgroundColor: '#16a34a', color: 'white', border: 'none' }}>Kaydet</Button>
+              <Button size="sm" variant="outline" onClick={() => setIsEditingName(false)}>İptal</Button>
+            </div>
+          ) : (
+            <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
+              <h2 style={{ fontSize: 'var(--font-size-xl)', color: 'var(--color-gray-900)', margin: 0 }}>
+                {patientName}
+              </h2>
+              <Button 
+                size="sm" 
+                variant="outline" 
+                onClick={() => { setIsEditingName(true); setNewName(isUnknown ? '' : patientName); }}
+                style={isUnknown ? { backgroundColor: '#16a34a', color: 'white', border: 'none' } : {}}
+              >
+                {isUnknown ? 'Kişiyi Kaydet' : 'İsmi Düzenle'}
+              </Button>
+            </div>
+          )}
+        </div>
+      </div>
+
       {/* Scrollable Content */}
       <div className="chat-area__content">
-        <div className="chat-area__header-info" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', paddingBottom: '1rem', borderBottom: '1px solid var(--color-gray-200)' }}>
-          <div>
-            {isEditingName ? (
-              <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-                <span style={{ fontSize: '14px', fontWeight: 'bold', color: 'var(--color-gray-700)' }}>{conversation.patientId}</span>
-                <input 
-                  autoFocus
-                  type="text" 
-                  value={newName} 
-                  onChange={(e) => setNewName(e.target.value)}
-                  placeholder="Kişi adı girin"
-                  style={{ padding: '6px 12px', borderRadius: '4px', border: '1px solid #ccc' }}
-                  onKeyDown={(e) => { if (e.key === 'Enter') handleSaveContact() }}
-                />
-                <Button size="sm" variant="primary" onClick={handleSaveContact} style={{ backgroundColor: '#16a34a', color: 'white', border: 'none' }}>Kaydet</Button>
-                <Button size="sm" variant="outline" onClick={() => setIsEditingName(false)}>İptal</Button>
-              </div>
-            ) : (
-              <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
-                <h2 style={{ fontSize: 'var(--font-size-xl)', color: 'var(--color-gray-900)', margin: 0 }}>
-                  {patientName}
-                </h2>
-                <Button 
-                  size="sm" 
-                  variant="outline" 
-                  onClick={() => { setIsEditingName(true); setNewName(isUnknown ? '' : patientName); }}
-                  style={isUnknown ? { backgroundColor: '#16a34a', color: 'white', border: 'none' } : {}}
-                >
-                  {isUnknown ? 'Kişiyi Kaydet' : 'İsmi Düzenle'}
-                </Button>
-              </div>
-            )}
-          </div>
-        </div>
-
         {/* AI SUMMARY & STATUS CARD */}
         <div className="chat-area__summary-card">
           <div className="summary-header">
