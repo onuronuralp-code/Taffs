@@ -51,14 +51,19 @@ export default function AuthPage() {
     }
   };
 
-  const handleDemoLogin = async () => {
-    try {
-      const result = await loginUser({ email: 'demo@dentalclinic.com', password: 'demopassword' }).unwrap();
-      dispatch(setCredentials({ user: result.user, token: result.token }));
-      navigate('/');
-    } catch (err) {
-      setErrorMsg('Demo girişi başarısız. Lütfen backend üzerinde demo kullanıcısı oluşturun.');
-    }
+  const handleDemoLogin = () => {
+    setErrorMsg('');
+    dispatch(setCredentials({
+      user: {
+        name: 'Demo Kullanıcı',
+        email: 'demo@dentalclinic.com',
+        role: 'demo',
+        clinic_name: 'Dental Clinic Demo',
+        isDemo: true,
+      },
+      token: 'demo-session',
+    }));
+    navigate('/');
   };
 
   const handleSignupSubmit = async (e) => {
@@ -403,18 +408,6 @@ export default function AuthPage() {
               <button type="submit" className="auth-submit-btn" disabled={isRegisterLoading}>
                 <span>{isRegisterLoading ? 'Kayıt Olunuyor...' : 'Kayıt Ol ve Başla'}</span>
                 {!isRegisterLoading && <FiCheckCircle size={18} />}
-              </button>
-
-              <div className="auth-divider">
-                <span>veya</span>
-              </div>
-
-              <button
-                type="button"
-                className="auth-demo-btn"
-                onClick={handleDemoLogin}
-              >
-                <span>🧪 Demo Hesabı İle Hızlı Giriş Yap</span>
               </button>
             </form>
           )}
