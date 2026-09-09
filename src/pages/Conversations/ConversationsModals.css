@@ -10,6 +10,12 @@
   gap: var(--space-1);
 }
 
+.conversations-modal-form__row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+}
+
 .conversations-modal-form__label {
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-semibold);

@@ -2,11 +2,20 @@ import { createSlice } from '@reduxjs/toolkit';
 
 // Load sentMessages from localStorage for persistence across refreshes
 const loadSentMessages = () => {
+  const defaultStaffMessages = [
+    'Merhaba, banko personeliyim.',
+    'Merhaba, banko personelliyim.',
+    'kes',
+    'noluyo',
+    'selam',
+    'test banko'
+  ];
   try {
     const stored = localStorage.getItem('dental_sentMessages');
-    return stored ? JSON.parse(stored) : [];
+    const parsed = stored ? JSON.parse(stored) : [];
+    return Array.from(new Set([...defaultStaffMessages, ...parsed]));
   } catch {
-    return [];
+    return defaultStaffMessages;
   }
 };
 
@@ -14,6 +23,16 @@ const loadSentMessages = () => {
 const loadSavedPatientNames = () => {
   try {
     const stored = localStorage.getItem('dental_patientNames');
+    return stored ? JSON.parse(stored) : {};
+  } catch {
+    return {};
+  }
+};
+
+// Load saved session files from localStorage
+const loadSessionFiles = () => {
+  try {
+    const stored = localStorage.getItem('dental_session_files');
     return stored ? JSON.parse(stored) : {};
   } catch {
     return {};
@@ -31,6 +50,7 @@ const initialState = {
   tempAssignedDoctors: {},
   tempPatientNames: loadSavedPatientNames(),
   tempTreatments: {},
+  sessionFiles: loadSessionFiles(),
 };
 
 const uiSlice = createSlice({
@@ -62,16 +82,17 @@ const uiSlice = createSlice({
       } catch { /* ignore */ }
     },
     addTempDoctorNote: (state, action) => {
-      const { sessionId, note } = action.payload;
-      state.tempDoctorNotes[sessionId] = note;
+      const { sessionId, note, role } = action.payload;
+      state.tempDoctorNotes[sessionId] = { note, role };
     },
     addTempAssignedDoctor: (state, action) => {
       const { sessionId, doctorName } = action.payload;
       state.tempAssignedDoctors[sessionId] = doctorName;
     },
     addTempPatientName: (state, action) => {
-      const { patientId, name } = action.payload;
-      state.tempPatientNames[patientId] = name;
+      const { patientId, sessionId, name } = action.payload;
+      if (patientId) state.tempPatientNames[patientId] = name;
+      if (sessionId) state.tempPatientNames[sessionId] = name;
       try {
         localStorage.setItem('dental_patientNames', JSON.stringify(state.tempPatientNames));
       } catch { /* ignore */ }
@@ -79,6 +100,25 @@ const uiSlice = createSlice({
     addTempTreatment: (state, action) => {
       const { sessionId, treatment } = action.payload;
       state.tempTreatments[sessionId] = treatment;
+    },
+    addSessionFile: (state, action) => {
+      const { sessionId, file } = action.payload;
+      if (!state.sessionFiles[sessionId]) {
+        state.sessionFiles[sessionId] = [];
+      }
+      state.sessionFiles[sessionId].push(file);
+      try {
+        localStorage.setItem('dental_session_files', JSON.stringify(state.sessionFiles));
+      } catch { /* ignore */ }
+    },
+    removeSessionFile: (state, action) => {
+      const { sessionId, fileId } = action.payload;
+      if (state.sessionFiles[sessionId]) {
+        state.sessionFiles[sessionId] = state.sessionFiles[sessionId].filter(f => f.id !== fileId);
+        try {
+          localStorage.setItem('dental_session_files', JSON.stringify(state.sessionFiles));
+        } catch { /* ignore */ }
+      }
     },
   },
 });
@@ -95,6 +135,8 @@ export const {
   addTempAssignedDoctor,
   addTempPatientName,
   addTempTreatment,
+  addSessionFile,
+  removeSessionFile,
 } = uiSlice.actions;
 
 export default uiSlice.reducer;

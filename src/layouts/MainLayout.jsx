@@ -4,14 +4,13 @@ import { useSelector, useDispatch } from 'react-redux';
 import { useSendMessageMutation, useGetConversationsQuery } from '../store/api/apiSlice';
 import { logout } from '../store/slices/authSlice';
 import {
-  FiHome, FiMessageSquare, FiFileText, FiClock,
+  FiMessageSquare, FiFileText, FiClock,
   FiAlertTriangle, FiUsers, FiCalendar, FiBarChart2,
   FiSettings, FiBell, FiChevronDown, FiPaperclip, FiX, FiImage,
 } from 'react-icons/fi';
 import './MainLayout.css';
 
 const navItems = [
-  { path: '/', label: 'Gösterge Paneli', icon: FiHome },
   { path: '/konusmalar', label: 'Konuşmalar', icon: FiMessageSquare },
   { path: '/acik-kayitlar', label: 'Açık Kayıtlar', icon: FiFileText },
   { path: '/doktor-bekleyen', label: 'Doktor Bekleyen', icon: FiClock },
@@ -101,14 +100,14 @@ export default function MainLayout() {
     <div className="layout">
       {/* ===== TOP NAVBAR ===== */}
       <header className="navbar">
-        <div className="navbar__brand">
+        <div className="navbar__brand" onClick={() => navigate('/konusmalar')} style={{ cursor: 'pointer' }}>
           <div className="navbar__logo">
             <svg width="24" height="24" viewBox="0 0 32 32" fill="none">
               <rect width="32" height="32" rx="8" fill="#3B82F6"/>
               <path d="M16 6C12 6 9 9 9 13C9 17 11 19 13 21C14 22 15 23 15 25H17C17 23 18 22 19 21C21 19 23 17 23 13C23 9 20 6 16 6Z" fill="white"/>
             </svg>
           </div>
-          <h1 className="navbar__title">Dental Clinic</h1>
+          <h1 className="navbar__title">Taffs</h1>
         </div>
 
         {/* DEMO PATIENT INPUT */}
@@ -234,7 +233,7 @@ export default function MainLayout() {
           </span>
         </div>
         <div className="footer__right">
-          © 2024 Dental Clinic · Tüm hakları saklıdır
+          © 2026 Taffs · Tüm hakları saklıdır
         </div>
       </footer>
     </div>

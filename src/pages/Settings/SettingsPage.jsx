@@ -7,16 +7,15 @@ import {
   useGetUsersQuery,
   useCreateUserMutation,
   useDeleteUserMutation,
-  useGetRoleLabelsQuery,
-  useUpdateRoleLabelsMutation,
+
 } from '../../store/api/apiSlice';
 import Button from '../../components/common/Button';
 import Modal from '../../components/common/Modal';
-import { FiSave, FiUploadCloud, FiFile, FiTrash2, FiUsers, FiBook, FiTag, FiPlus } from 'react-icons/fi';
+import { FiSave, FiUploadCloud, FiFile, FiTrash2, FiUsers, FiBook, FiPlus } from 'react-icons/fi';
 import './SettingsPage.css';
 
 export default function SettingsPage() {
-  const [activeTab, setActiveTab] = useState('knowledge'); // 'knowledge' | 'users' | 'roles'
+  const [activeTab, setActiveTab] = useState('knowledge'); // 'knowledge' | 'users'
   const fileInputRef = useRef(null);
 
   // Knowledge Documents API
@@ -31,10 +30,7 @@ export default function SettingsPage() {
   const [showAddUserModal, setShowAddUserModal] = useState(false);
   const { register: regUser, handleSubmit: handleUserSubmit, reset: resetUserForm } = useForm();
 
-  // Role Labels API
-  const { data: roleLabelsData, refetch: refetchRoles } = useGetRoleLabelsQuery();
-  const [updateRoleLabels, { isLoading: isSavingRoles }] = useUpdateRoleLabelsMutation();
-  const { register: regRole, handleSubmit: handleRoleSubmit } = useForm();
+
 
   // Handle Knowledge File Upload
   const handleFileUpload = async (e) => {
@@ -88,23 +84,14 @@ export default function SettingsPage() {
     }
   };
 
-  // Handle Role Labels
-  const onSaveRoles = async (data) => {
-    try {
-      await updateRoleLabels({ role_labels: data }).unwrap();
-      alert('Rol etiketleri güncellendi!');
-      refetchRoles();
-    } catch (err) {
-      alert(`Roller güncellenemedi: ${err?.data?.detail || err.message}`);
-    }
-  };
+
 
   return (
     <div className="settings-page">
       <div className="settings-page__header">
         <h1 className="settings-page__title">Klinik & Sistem Ayarları</h1>
         <p className="settings-page__subtitle">
-          Bilgi bankası belgeleri, klinik personeli ve rol yapılandırmasını yönetin
+          Yapay zekanızı kliniğinize göre özelleştirin, personelleri ve rol yapılandırmasını yönetin
         </p>
       </div>
 
@@ -114,7 +101,7 @@ export default function SettingsPage() {
           className={`settings-tab-btn ${activeTab === 'knowledge' ? 'settings-tab-btn--active' : ''}`}
           onClick={() => setActiveTab('knowledge')}
         >
-          <FiBook /> Bilgi Bankası Belgeleri
+          <FiBook /> Belge Yükleyin
         </button>
         <button
           className={`settings-tab-btn ${activeTab === 'users' ? 'settings-tab-btn--active' : ''}`}
@@ -122,12 +109,7 @@ export default function SettingsPage() {
         >
           <FiUsers /> Personel Yönetimi
         </button>
-        <button
-          className={`settings-tab-btn ${activeTab === 'roles' ? 'settings-tab-btn--active' : ''}`}
-          onClick={() => setActiveTab('roles')}
-        >
-          <FiTag /> Rol Etiketleri
-        </button>
+
       </div>
 
       {/* 1. KNOWLEDGE DOCUMENTS TAB */}
@@ -158,12 +140,12 @@ export default function SettingsPage() {
 
           <div className="settings-file-list">
             <h3 className="settings-file-list__title">
-              Aktif Bilgi Belgeleri ({documents?.length || 0})
+              Aktif Belgeler ({documents?.length || 0})
             </h3>
             {isDocsLoading ? (
               <p style={{ color: 'var(--color-gray-400)' }}>Yükleniyor...</p>
             ) : !documents || documents.length === 0 ? (
-              <p style={{ color: 'var(--color-gray-400)', fontSize: '13px' }}>Henüz yüklenmiş bilgi belgesi bulunmuyor.</p>
+              <p style={{ color: 'var(--color-gray-400)', fontSize: '13px' }}>Henüz yüklenmiş belge bulunmuyor.</p>
             ) : (
               <div className="settings-file-list__items">
                 {documents.map((doc) => (
@@ -249,45 +231,7 @@ export default function SettingsPage() {
         </section>
       )}
 
-      {/* 3. ROLE LABELS TAB */}
-      {activeTab === 'roles' && (
-        <section className="settings-section">
-          <h2 className="settings-section__title">Rol Etiketleri & İsimlendirme</h2>
-          <p className="settings-section__desc">Klinik panelinde görünen rol unvanlarını özelleştirin.</p>
-          <form onSubmit={handleRoleSubmit(onSaveRoles)} style={{ maxWidth: '500px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
-            <div>
-              <label style={{ fontSize: '13px', fontWeight: 600, display: 'block', marginBottom: '4px' }}>Banko / Danışma Başlığı</label>
-              <input
-                type="text"
-                defaultValue={roleLabelsData?.role_labels?.banko || 'Banko'}
-                {...regRole('banko')}
-                style={{ width: '100%', padding: '8px 12px', borderRadius: '6px', border: '1px solid #ccc' }}
-              />
-            </div>
-            <div>
-              <label style={{ fontSize: '13px', fontWeight: 600, display: 'block', marginBottom: '4px' }}>Doktor Başlığı</label>
-              <input
-                type="text"
-                defaultValue={roleLabelsData?.role_labels?.doctor || 'Hekim'}
-                {...regRole('doctor')}
-                style={{ width: '100%', padding: '8px 12px', borderRadius: '6px', border: '1px solid #ccc' }}
-              />
-            </div>
-            <div>
-              <label style={{ fontSize: '13px', fontWeight: 600, display: 'block', marginBottom: '4px' }}>Yönetici Başlığı</label>
-              <input
-                type="text"
-                defaultValue={roleLabelsData?.role_labels?.manager || 'Yönetici'}
-                {...regRole('manager')}
-                style={{ width: '100%', padding: '8px 12px', borderRadius: '6px', border: '1px solid #ccc' }}
-              />
-            </div>
-            <Button type="submit" variant="primary" disabled={isSavingRoles} icon={<FiSave />}>
-              Rol Başlıklarını Kaydet
-            </Button>
-          </form>
-        </section>
-      )}
+
 
       {/* Add User Modal */}
       <Modal isOpen={showAddUserModal} onClose={() => setShowAddUserModal(false)} title="Yeni Personel Ekle">

@@ -56,9 +56,9 @@ export default function AuthPage() {
     dispatch(setCredentials({
       user: {
         name: 'Demo Kullanıcı',
-        email: 'demo@dentalclinic.com',
+        email: 'demo@taffs.com',
         role: 'demo',
-        clinic_name: 'Dental Clinic Demo',
+        clinic_name: 'Taffs Demo',
         isDemo: true,
       },
       token: 'demo-session',
@@ -109,7 +109,7 @@ export default function AuthPage() {
                 <path d="M16 6C12 6 9 9 9 13C9 17 11 19 13 21C14 22 15 23 15 25H17C17 23 18 22 19 21C21 19 23 17 23 13C23 9 20 6 16 6Z" fill="white"/>
               </svg>
             </div>
-            <span className="auth-banner__brand-title">Dental Clinic</span>
+            <span className="auth-banner__brand-title">Taffs</span>
           </div>
 
           <div className="auth-banner__hero">
@@ -154,7 +154,7 @@ export default function AuthPage() {
           </div>
 
           <div className="auth-banner__footer">
-            <span>© 2026 Dental Clinic · Tüm Hakları Saklıdır</span>
+            <span>© 2026 Taffs · Tüm Hakları Saklıdır</span>
           </div>
         </div>
       </div>
@@ -168,7 +168,7 @@ export default function AuthPage() {
               <rect width="32" height="32" rx="8" fill="#3B82F6"/>
               <path d="M16 6C12 6 9 9 9 13C9 17 11 19 13 21C14 22 15 23 15 25H17C17 23 18 22 19 21C21 19 23 17 23 13C23 9 20 6 16 6Z" fill="white"/>
             </svg>
-            <h2>Dental Clinic</h2>
+            <h2>Taffs</h2>
           </div>
 
           {/* Switch Tabs: Log In / Sign Up */}

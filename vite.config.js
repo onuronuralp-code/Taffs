@@ -6,20 +6,11 @@ export default defineConfig(({ mode }) => {
     server: {
       proxy: {
         '/api': {
-          target: env.BACKEND_API_URL || 'https://xxx.railway.app',
+          target: env.VITE_PROXY_TARGET || 'https://dental-clinic-frontend-iota.vercel.app',
           changeOrigin: true,
-          rewrite: (path) => path.replace(/^\/api/, ''),
-          configure: (proxy, options) => {
-            proxy.on('proxyReq', (proxyReq, req, res) => {
-              const apiKey = env.BACKEND_API_URL ? (env.BACKEND_API_KEY || '') : 'KLİNİK2026!xyz';
-              if (apiKey) {
-                // Encode non-ASCII characters (like İ) to prevent Node crash
-                proxyReq.setHeader('x-api-key', encodeURIComponent(apiKey));
-              }
-            });
-          }
+          secure: true,
         }
       }
     }
-  }
+  };
 });

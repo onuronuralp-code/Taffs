@@ -22,11 +22,12 @@
 }
 
 .patient-panel__main-title {
-  font-size: 20px;
+  font-size: 18px;
   font-weight: 700;
   color: var(--color-gray-900);
   margin: 0 0 16px 0;
-  line-height: 1.2;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
 }
 
 .patient-panel__tabs {
@@ -149,6 +150,26 @@
   color: #F59E0B;
 }
 
+.patient-panel__status-text--blue {
+  color: #2563EB;
+}
+
+.patient-panel__status-text--green {
+  color: #059669;
+}
+
+.patient-panel__status-text--red {
+  color: #DC2626;
+}
+
+.patient-panel__status-text--purple {
+  color: #7C3AED;
+}
+
+.patient-panel__status-text--gray {
+  color: #6B7280;
+}
+
 .patient-panel__icon-blue {
   color: #0052FF;
   font-size: 18px;
@@ -171,21 +192,183 @@
   margin-top: 4px;
 }
 
-/* AI Analysis */
-.patient-panel__ai-row {
+/* AI Analizi & Hasta Durumu Card */
+.patient-panel__ai-card {
+  background: linear-gradient(145deg, #ffffff, #f8fafc);
+  border: 1px solid var(--color-gray-200);
+  border-radius: 12px;
+  padding: 16px;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.04);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.patient-panel__ai-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--color-gray-100);
+}
+
+.patient-panel__ai-sparkle {
+  font-size: 16px;
+}
+
+.patient-panel__ai-title {
   font-size: 14px;
-  margin-bottom: 4px;
+  font-weight: 700;
+  color: var(--color-gray-900);
+  margin: 0;
+}
+
+.patient-panel__ai-content {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.patient-panel__ai-item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 }
 
 .patient-panel__ai-label {
-  color: #0052FF;
+  font-size: 11px;
   font-weight: 600;
-  margin-right: 4px;
+  color: var(--color-gray-500);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.patient-panel__ai-badge {
+  display: inline-block;
+  align-self: flex-start;
+  background-color: var(--color-primary-50, #eff6ff);
+  color: var(--color-primary-700, #1d4ed8);
+  padding: 3px 10px;
+  border-radius: 9999px;
+  font-weight: 600;
+  font-size: 12px;
+  border: 1px solid var(--color-primary-100, #dbeafe);
+}
+
+.patient-panel__ai-summary-text {
+  font-size: 13px;
+  color: var(--color-gray-700);
+  background-color: var(--color-gray-50);
+  padding: 8px 12px;
+  border-radius: 8px;
+  border-left: 3px solid var(--color-primary, #0052FF);
+  line-height: 1.45;
+  font-style: italic;
+}
+
+/* AI Status Tags - Ellipse / Pill Badges */
+.patient-panel__ai-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 14px;
+  border-radius: 9999px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+  width: fit-content;
+  border: 1px solid transparent;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+}
+
+.patient-panel__ai-tag::before {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: currentColor;
+  opacity: 0.85;
+}
+
+/* Intent Tag */
+.patient-panel__ai-tag--intent {
+  background-color: #eff6ff;
+  color: #1d4ed8;
+  border-color: #bfdbfe;
+}
+
+/* Risk Tag Variants */
+.patient-panel__ai-tag--risk-high {
+  background-color: #fef2f2;
+  color: #dc2626;
+  border-color: #fecaca;
+}
+
+.patient-panel__ai-tag--risk-medium {
+  background-color: #fffbeb;
+  color: #b45309;
+  border-color: #fde68a;
+}
+
+.patient-panel__ai-tag--risk-low {
+  background-color: #f0fdf4;
+  color: #15803d;
+  border-color: #bbf7d0;
+}
+
+/* State Tag Variants */
+.patient-panel__ai-tag--orange {
+  background-color: #fff7ed;
+  color: #c2410c;
+  border-color: #fed7aa;
+}
+
+.patient-panel__ai-tag--blue {
+  background-color: #eff6ff;
+  color: #1d4ed8;
+  border-color: #bfdbfe;
+}
+
+.patient-panel__ai-tag--purple {
+  background-color: #faf5ff;
+  color: #7e22ce;
+  border-color: #e9d5ff;
+}
+
+.patient-panel__ai-tag--green {
+  background-color: #f0fdf4;
+  color: #15803d;
+  border-color: #bbf7d0;
+}
+
+.patient-panel__ai-tag--teal {
+  background-color: #f0fdfa;
+  color: #0f766e;
+  border-color: #99f6e4;
+}
+
+.patient-panel__ai-tag--red {
+  background-color: #fef2f2;
+  color: #dc2626;
+  border-color: #fecaca;
+}
+
+.patient-panel__ai-tag--gray {
+  background-color: #f3f4f6;
+  color: #374151;
+  border-color: #e5e7eb;
 }
 
 .patient-panel__ai-value {
+  font-size: 13px;
   color: var(--color-gray-800);
-  font-weight: 600;
+  font-weight: 500;
+}
+
+.patient-panel__ai-risk--high {
+  color: #DC2626 !important;
+  font-weight: 600 !important;
 }
 
 /* Support Box */

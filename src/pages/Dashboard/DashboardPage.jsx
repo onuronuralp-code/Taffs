@@ -68,7 +68,7 @@ export default function DashboardPage() {
     { label: 'Toplam Hasta', value: stats.totalPatients, icon: FiUsers, color: 'var(--color-primary)', bg: 'var(--color-primary-50)' },
     { label: 'Bugünkü Randevu', value: stats.todayAppointments, icon: FiCalendar, color: 'var(--color-success)', bg: 'var(--color-success-light)' },
     { label: 'Açık Konuşmalar', value: openCount, icon: FiMessageSquare, color: 'var(--channel-instagram)', bg: '#FDF2F8' },
-    { label: 'Riskli Hastalar', value: riskyCount, icon: FiAlertTriangle, color: 'var(--color-danger)', bg: 'var(--color-danger-light)' },
+    { label: 'Riskli Hastalar', value: riskyCount, icon: FiAlertTriangle, color: 'var(--color-gray-600)', bg: 'var(--color-gray-100)' },
     { label: 'Haftalık Yeni Hasta', value: stats.weeklyNewPatients, icon: FiUserPlus, color: 'var(--channel-phone)', bg: '#EEF2FF' },
     { label: 'Tamamlanan Tedavi', value: stats.completedTreatments, icon: FiCheckCircle, color: 'var(--color-success-dark)', bg: 'var(--color-success-light)' },
     { label: 'Bekleyen Takip', value: followUpCount, icon: FiClock, color: 'var(--color-gray-600)', bg: 'var(--color-gray-100)' },
@@ -80,7 +80,7 @@ export default function DashboardPage() {
     <div className="dashboard">
       <div className="dashboard__header">
         <h1 className="dashboard__title">Gösterge Paneli</h1>
-        <p className="dashboard__subtitle">Dental Clinic genel bakış</p>
+        <p className="dashboard__subtitle">Taffs genel bakış</p>
       </div>
 
       {/* Stat Cards */}

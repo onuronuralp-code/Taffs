@@ -1,5 +1,6 @@
 .chat-area {
   flex: 1;
+  min-width: 320px;
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -26,7 +27,7 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 16px 24px;
+  padding: 12px 20px;
   border-bottom: 1px solid var(--color-gray-200);
   background-color: var(--color-white);
   flex-shrink: 0;
@@ -80,7 +81,7 @@
 .chat-area__content {
   flex: 1;
   overflow-y: auto;
-  padding: var(--space-5);
+  padding: 6px var(--space-5) var(--space-5);
 }
 
 /* Status Section */
@@ -123,6 +124,48 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
+}
+
+/* Date Separator */
+.chat-date-separator {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 16px 0 10px;
+  position: relative;
+}
+
+.chat-message-wrapper:first-child .chat-date-separator {
+  margin-top: 4px;
+}
+
+.chat-date-separator::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 1px;
+  background-color: var(--color-gray-200);
+  z-index: 1;
+}
+
+.chat-date-separator__pill {
+  position: relative;
+  z-index: 2;
+  background-color: var(--color-gray-100);
+  color: var(--color-gray-600);
+  font-size: 11px;
+  font-weight: 600;
+  padding: 4px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--color-gray-200);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+}
+
+.chat-message-wrapper {
+  display: flex;
+  flex-direction: column;
 }
 
 /* Chat Message */

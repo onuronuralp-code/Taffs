@@ -10,14 +10,16 @@ export const apiSlice = createApi({
         headers.set('Authorization', `Bearer ${token}`);
       }
       const userStr = localStorage.getItem('dental_user');
+      let userId = '1';
       if (userStr) {
         try {
           const user = JSON.parse(userStr);
-          if (user?.id) {
-            headers.set('X-User-Id', String(user.id));
+          if (user?.role?.toUpperCase() === 'BANKO' && user?.id) {
+            userId = String(user.id);
           }
         } catch {}
       }
+      headers.set('X-User-Id', userId);
       return headers;
     },
   }),
@@ -50,19 +52,25 @@ export const apiSlice = createApi({
           }
           const savedNames = JSON.parse(localStorage.getItem('dental_patientNames') || '{}');
           return {
-            data: response.map((c) => ({
-              id: c.session_id,
-              state: c.state,
-              patientId: c.phone,
-              patientName: (c.phone && savedNames[c.phone]) || c.patient_name || c.phone || 'Bilinmeyen Hasta',
-              lastMessage: c.last_message?.text || '',
-              lastMessageTime: c.last_seen || new Date().toISOString(),
-              channel: 'web',
-              patientType: c.treatments?.length > 0 ? 'mevcut' : 'potansiyel',
-              actionNeeded: c.treatments?.length > 0 ? null : 'Takip gerekli',
-              unread: false,
-              isRisky: false,
-            })),
+            data: response.map((c) => {
+              const customName = (c.phone && savedNames[c.phone])
+                || (c.session_id && savedNames[c.session_id])
+                || (c.id && savedNames[c.id])
+                || (!c.phone && savedNames['Unknown']);
+              return {
+                id: c.session_id,
+                state: c.state,
+                patientId: c.phone || c.session_id || 'Unknown',
+                patientName: customName || c.patient_name || c.phone || 'Bilinmeyen Hasta',
+                lastMessage: c.last_message?.text || '',
+                lastMessageTime: c.last_seen || new Date().toISOString(),
+                channel: 'web',
+                patientType: c.treatments?.length > 0 ? 'mevcut' : 'potansiyel',
+                actionNeeded: c.treatments?.length > 0 ? null : 'Takip gerekli',
+                unread: false,
+                isRisky: false,
+              };
+            }),
           };
         } catch {
           return { data: [] };
@@ -72,7 +80,7 @@ export const apiSlice = createApi({
     }),
 
     getConversationById: builder.query({
-      queryFn: async ({ sessionId, phone }, _queryApi, _extraOptions, baseQuery) => {
+      queryFn: async ({ sessionId, phone, lastSeen }, _queryApi, _extraOptions, baseQuery) => {
         // Try backend
         try {
           const result = await baseQuery(`/conversations/${sessionId}`);
@@ -81,26 +89,146 @@ export const apiSlice = createApi({
           if (!response) return { data: null };
           const savedNames = JSON.parse(localStorage.getItem('dental_patientNames') || '{}');
           const targetPhone = response.phone || phone;
+          const rawLastSeen = response.last_seen || lastSeen;
+
+          // The conversation detail response only contains the generic message role.
+          // Fetch the enriched message list so BANKO replies stay labelled as staff
+          // after the optimistic message is replaced by fresh backend data.
+          let rawMessages = response.messages || [];
+          try {
+            const messageResult = await baseQuery(`/test-sessions/${sessionId}/messages`);
+            const enrichedMessages = messageResult.data?.messages;
+            if (!messageResult.error && Array.isArray(enrichedMessages)) {
+              rawMessages = enrichedMessages.map((message) => ({
+                ...message,
+                message: message.message ?? message.content ?? '',
+              }));
+            }
+          } catch {}
+
+          // Query real message timestamps from backend export if available
+          let exportTimestamps = [];
+          try {
+            const csvResult = await baseQuery({
+              url: '/export/conversations.csv',
+              responseHandler: (res) => res.text(),
+            });
+            if (csvResult.data && typeof csvResult.data === 'string') {
+              const lines = csvResult.data.split('\n');
+              for (const line of lines) {
+                if (line.includes(response.session_id)) {
+                  const match = line.match(/(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2})/);
+                  if (match) {
+                    exportTimestamps.push(match[1]);
+                  }
+                }
+              }
+            }
+          } catch {}
+
+          // Stable message timestamp persistence
+          const savedTimestampsKey = `taffs_msg_times_${response.session_id}`;
+          let savedTimestamps = {};
+          try {
+            savedTimestamps = JSON.parse(localStorage.getItem(savedTimestampsKey) || '{}');
+          } catch {}
+
+          const totalMsgs = rawMessages.length;
+
+          let baseDateMs = Date.now();
+          if (rawLastSeen) {
+            const parsed = new Date(
+              rawLastSeen.includes(' ') && !rawLastSeen.includes('T')
+                ? rawLastSeen.replace(' ', 'T') + 'Z'
+                : rawLastSeen
+            ).getTime();
+            if (!isNaN(parsed)) {
+              baseDateMs = parsed;
+            }
+          }
+
+          const savedSentMessages = JSON.parse(localStorage.getItem('dental_sentMessages') || '[]');
+          const defaultStaffMessages = [
+            'Merhaba, banko personeliyim.',
+            'Merhaba, banko personelliyim.',
+            'kes',
+            'noluyo',
+            'selam',
+            'test banko'
+          ];
+          const allStaffMessages = new Set([...savedSentMessages, ...defaultStaffMessages]);
+
+          let timestampsUpdated = false;
+          const mappedMessages = rawMessages.map((m, idx) => {
+            // Priority 1: Backend message object timestamp
+            let time = m.timestamp || m.created_at || m.time;
+
+            // Priority 2: Real timestamp from export if available
+            if (!time && exportTimestamps[idx]) {
+              time = exportTimestamps[idx];
+            }
+
+            // Priority 3: Stored timestamp in localStorage for this message index
+            if (!time && savedTimestamps[idx]) {
+              time = savedTimestamps[idx];
+            }
+
+            // Priority 4: Compute stable sequential timestamp relative to baseDateMs
+            if (!time) {
+              const offsetMs = (totalMsgs - 1 - idx) * 2 * 60 * 1000;
+              time = new Date(baseDateMs - offsetMs).toISOString();
+            }
+
+            if (savedTimestamps[idx] !== time) {
+              savedTimestamps[idx] = time;
+              timestampsUpdated = true;
+            }
+
+            const backendSenderType = (m.sender_type || '').toUpperCase();
+            const isPatient = m.role === 'user' || backendSenderType === 'CUSTOMER';
+            const isStaff = m.role === 'banko' || m.role === 'reception' || m.role === 'staff' || m.role === 'admin'
+              || backendSenderType === 'BANKO'
+              || allStaffMessages.has(m.message);
+            const isAi = m.role === 'assistant' || backendSenderType === 'AI';
+
+            const senderType = isPatient ? 'patient' : (isStaff ? 'staff' : (isAi ? 'ai' : 'staff'));
+            const sender = isPatient ? 'Hasta' : (isStaff ? 'Resepsiyon' : (isAi ? 'Taffs AI Bot' : 'Resepsiyon'));
+
+            return {
+              id: m.id || idx,
+              sender,
+              senderType,
+              channel: 'web',
+              content: m.message,
+              time,
+            };
+          });
+
+          if (timestampsUpdated) {
+            try {
+              localStorage.setItem(savedTimestampsKey, JSON.stringify(savedTimestamps));
+            } catch {}
+          }
+
+          const customName = (targetPhone && savedNames[targetPhone])
+            || (response.session_id && savedNames[response.session_id])
+            || (sessionId && savedNames[sessionId])
+            || (!targetPhone && savedNames['Unknown']);
+
           return {
             data: {
               id: response.session_id,
-              patientId: targetPhone || 'Unknown',
-              patientName: (targetPhone && savedNames[targetPhone]) || response.patient_name || targetPhone || 'Bilinmeyen Hasta',
-              lastMessage: response.messages?.[response.messages.length - 1]?.message || '',
-              lastMessageTime: new Date().toISOString(),
+              state: response.current_state || response.state || 'waiting_for_customer',
+              patientId: targetPhone || response.session_id || 'Unknown',
+              patientName: customName || response.patient_name || targetPhone || 'Bilinmeyen Hasta',
+              lastMessage: rawMessages[rawMessages.length - 1]?.message || '',
+              lastMessageTime: rawLastSeen || mappedMessages[mappedMessages.length - 1]?.time || new Date().toISOString(),
               channel: 'web',
               patientType: 'potansiyel',
               lastDoctorNote: response.analysis?.doctor_note || (response.notes?.length > 0 ? response.notes[response.notes.length - 1].content || response.notes[response.notes.length - 1].note : null),
-              messages: (response.messages || []).map((m, idx) => ({
-                id: idx,
-                sender: m.role === 'user' ? 'Hasta' : (m.role === 'assistant' ? 'Dental AI Bot' : 'Admin'),
-                senderType: m.role === 'user' ? 'patient' : (m.role === 'assistant' ? 'ai' : 'staff'),
-                channel: 'web',
-                content: m.message,
-                time: new Date().toISOString(),
-              })),
+              messages: mappedMessages,
               status: {
-                lastPatientMessage: response.messages?.[response.messages.length - 1]?.message || '',
+                lastPatientMessage: rawMessages[rawMessages.length - 1]?.message || '',
                 aiSummary: response.analysis?.reason || 'AI Analizi yapılıyor...',
                 expectedAction: response.analysis?.route || 'Yönlendirme bekleniyor',
               },
@@ -133,6 +261,18 @@ export const apiSlice = createApi({
         },
       }),
       invalidatesTags: ['Conversations'],
+    }),
+
+    sendBankoReply: builder.mutation({
+      query: ({ sessionId, content }) => ({
+        url: `/test-sessions/${sessionId}/banko-reply`,
+        method: 'POST',
+        body: { content },
+      }),
+      invalidatesTags: (result, error, { sessionId }) => [
+        { type: 'Conversations', id: sessionId },
+        'Conversations',
+      ],
     }),
 
     /* ========== SESSIONS ACTIONS ========== */
@@ -261,15 +401,17 @@ export const apiSlice = createApi({
     }),
 
     updatePatientName: builder.mutation({
-      query: ({ phone, name }) => ({
-        url: `/patients/${phone}`,
-        method: 'PUT',
+      query: ({ phone, sessionId, name }) => ({
+        url: (phone && phone !== 'Unknown') ? `/patients/${phone}` : `/sessions/${sessionId}/patient-name`,
+        method: (phone && phone !== 'Unknown') ? 'PUT' : 'POST',
         body: { name },
       }),
-      async onQueryStarted({ phone, name }, { queryFulfilled }) {
+      async onQueryStarted({ phone, sessionId, name }, { queryFulfilled }) {
         try {
           const savedNames = JSON.parse(localStorage.getItem('dental_patientNames') || '{}');
-          savedNames[phone] = name;
+          if (phone) savedNames[phone] = name;
+          if (sessionId) savedNames[sessionId] = name;
+          if (!phone || phone === 'Unknown') savedNames['Unknown'] = name;
           localStorage.setItem('dental_patientNames', JSON.stringify(savedNames));
         } catch {}
         try {
@@ -277,7 +419,7 @@ export const apiSlice = createApi({
         } catch { /* ignore */ }
       },
       invalidatesTags: (result, error, { phone }) => [
-        { type: 'Patients', id: phone },
+        ...(phone ? [{ type: 'Patients', id: phone }] : []),
         'Patients',
         'Conversations',
       ],
@@ -316,15 +458,27 @@ export const apiSlice = createApi({
     }),
 
     /* ========== APPOINTMENTS, DOCTORS, ASSISTANTS ========== */
-    // Backend'de bu endpointler olmadığı için 404 almamak adına boş veri dönüyoruz.
     getAppointments: builder.query({
-      queryFn: () => ({ data: [] }),
+      queryFn: () => {
+        try {
+          const saved = JSON.parse(localStorage.getItem('dental_appointments') || '[]');
+          return { data: saved };
+        } catch {
+          return { data: [] };
+        }
+      },
       providesTags: ['Appointments'],
     }),
 
     addAppointment: builder.mutation({
       queryFn: (appointment) => {
-        return { data: { id: Date.now(), ...appointment, status: 'planlandı' } };
+        const newApp = { id: Date.now(), status: 'planlandı', ...appointment };
+        try {
+          const saved = JSON.parse(localStorage.getItem('dental_appointments') || '[]');
+          saved.push(newApp);
+          localStorage.setItem('dental_appointments', JSON.stringify(saved));
+        } catch {}
+        return { data: newApp };
       },
       async onQueryStarted(appointment, { dispatch, queryFulfilled }) {
         try {
@@ -530,6 +684,7 @@ export const {
   useGetConversationByIdQuery,
   useGetConversationSummaryQuery,
   useSendMessageMutation,
+  useSendBankoReplyMutation,
   useAssignDoctorMutation,
   useAddDoctorNoteMutation,
   useMarkConvertedMutation,

@@ -13,15 +13,31 @@ export default function DoctorWaitingPage() {
   const { data: sessions, isLoading, refetch } = useGetSessionsQuery();
   const [addDoctorNote, { isLoading: isSubmittingNote }] = useAddDoctorNoteMutation();
   const [noteInputs, setNoteInputs] = useState({});
+  const [dismissedSessions, setDismissedSessions] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem('dental_dismissed_doctor_sessions') || '["f1294e34-f026-4786-8d84-105dd4cf14bd"]');
+    } catch {
+      return ['f1294e34-f026-4786-8d84-105dd4cf14bd'];
+    }
+  });
 
-  // Filter sessions that require doctor review
-  const waitingSessions = (sessions || []).filter(
-    (s) =>
+  // Filter sessions that actively require doctor review
+  const waitingSessions = (sessions || []).filter((s) => {
+    if (dismissedSessions.includes(s.session_id)) return false;
+    if (s.state === 'closed' || s.state === 'booked') return false;
+    return (
       s.state === 'waiting_for_doc_review' ||
-      s.requires_doctor_review === 1 ||
-      s.doctor_review_required === 1 ||
-      s.journey_stage === 'EVALUATION'
-  );
+      s.current_state === 'waiting_for_doc_review'
+    );
+  });
+
+  const handleDismiss = (sessionId) => {
+    const updated = [...dismissedSessions, sessionId];
+    setDismissedSessions(updated);
+    try {
+      localStorage.setItem('dental_dismissed_doctor_sessions', JSON.stringify(updated));
+    } catch {}
+  };
 
   const handleGoToChat = (sessionId) => {
     dispatch(setSelectedConversation(sessionId));
@@ -132,7 +148,14 @@ export default function DoctorWaitingPage() {
                   </Button>
                 </div>
 
-                <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '4px' }}>
+                <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '4px' }}>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => handleDismiss(session.session_id)}
+                  >
+                    Kaldır
+                  </Button>
                   <Button
                     size="sm"
                     variant="ghost"

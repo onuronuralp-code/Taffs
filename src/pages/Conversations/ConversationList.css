@@ -12,12 +12,20 @@
   border-bottom: 1px solid var(--color-gray-100);
 }
 
+.conversation-list__header-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--space-3);
+}
+
 .conversation-list__title {
   font-size: var(--font-size-lg);
   font-weight: var(--font-weight-semibold);
   color: var(--color-gray-900);
-  margin-bottom: var(--space-3);
+  margin-bottom: 0;
 }
+
 
 .conversation-list__search {
   margin-bottom: 0;
@@ -34,6 +42,38 @@
   text-align: center;
   color: var(--color-gray-400);
   font-size: var(--font-size-md);
+}
+
+/* ===== Conversation List Item Row & Delete Button ===== */
+.conversation-list__row {
+  display: flex;
+  align-items: center;
+  position: relative;
+  width: 100%;
+}
+
+.conversation-list__delete-btn {
+  background: none;
+  border: none;
+  color: #ef4444;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px;
+  margin-left: var(--space-3);
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: transform 0.15s ease, color 0.15s ease;
+}
+
+.conversation-list__delete-btn:hover {
+  color: #b91c1c;
+  transform: scale(1.18);
+}
+
+.conversation-list__row .conversation-card {
+  flex: 1;
+  min-width: 0;
 }
 
 /* ===== Conversation Card ===== */

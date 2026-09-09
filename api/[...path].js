@@ -1,6 +1,6 @@
 export default async function handler(req, res) {
   const urlPath = req.url.replace(/^\/api/, '');
-  const backendUrl = (process.env.BACKEND_API_URL || '').replace(/\/$/, '');
+  const backendUrl = (process.env.BACKEND_API_URL || 'https://web-production-66ba7.up.railway.app').replace(/\/$/, '');
   const apiKey = process.env.BACKEND_API_KEY || '';
 
   if (!backendUrl.startsWith('http')) {

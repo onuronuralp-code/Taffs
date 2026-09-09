@@ -2,7 +2,6 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import MainLayout from './layouts/MainLayout';
 import AuthPage from './pages/Auth/AuthPage';
-import DashboardPage from './pages/Dashboard/DashboardPage';
 import ConversationsPage from './pages/Conversations/ConversationsPage';
 import OpenRecordsPage from './pages/OpenRecords/OpenRecordsPage';
 import DoctorWaitingPage from './pages/DoctorWaiting/DoctorWaitingPage';
@@ -32,7 +31,7 @@ function App() {
             </ProtectedRoute>
           }
         >
-          <Route index element={<DashboardPage />} />
+          <Route index element={<Navigate to="/konusmalar" replace />} />
           <Route path="konusmalar" element={<ConversationsPage />} />
           <Route path="acik-kayitlar" element={<OpenRecordsPage />} />
           <Route path="doktor-bekleyen" element={<DoctorWaitingPage />} />
@@ -42,7 +41,7 @@ function App() {
           <Route path="raporlar" element={<ReportsPage />} />
           <Route path="ayarlar" element={<SettingsPage />} />
         </Route>
-        <Route path="*" element={<Navigate to="/" replace />} />
+        <Route path="*" element={<Navigate to="/konusmalar" replace />} />
       </Routes>
     </BrowserRouter>
   );

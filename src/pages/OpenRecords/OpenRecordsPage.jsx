@@ -12,7 +12,6 @@ export default function OpenRecordsPage() {
   const navigate = useNavigate();
   const dispatch = useDispatch();
   const { data: sessions, isLoading, refetch } = useGetSessionsQuery();
-  const [activeTab, setActiveTab] = useState('all');
   const [search, setSearch] = useState('');
 
   const handleGoToChat = (sessionId) => {
@@ -36,13 +35,9 @@ export default function OpenRecordsPage() {
   };
 
   const filteredSessions = (sessions || []).filter((s) => {
-    // Exclude closed / booked sessions from open records view unless specified
+    // Exclude closed / booked sessions from open records view
     const isClosed = s.state === 'closed' || s.state === 'booked';
-    if (isClosed && activeTab !== 'closed') return false;
-
-    if (activeTab === 'queue' && s.state !== 'queue') return false;
-    if (activeTab === 'waiting_for_customer' && s.state !== 'waiting_for_customer') return false;
-    if (activeTab === 'ready_for_banko_reply' && s.state !== 'ready_for_banko_reply') return false;
+    if (isClosed) return false;
 
     if (search.trim()) {
       const q = search.toLowerCase();
@@ -84,32 +79,6 @@ export default function OpenRecordsPage() {
       <div className="open-records-page__toolbar">
         <div className="open-records-page__search">
           <SearchInput value={search} onChange={setSearch} placeholder="Telefon, kategori veya oturum ara..." />
-        </div>
-        <div className="open-records-page__tabs">
-          <button
-            className={`open-records-tab ${activeTab === 'all' ? 'open-records-tab--active' : ''}`}
-            onClick={() => setActiveTab('all')}
-          >
-            Tüm Açık Kayıtlar
-          </button>
-          <button
-            className={`open-records-tab ${activeTab === 'ready_for_banko_reply' ? 'open-records-tab--active' : ''}`}
-            onClick={() => setActiveTab('ready_for_banko_reply')}
-          >
-            Banko Yanıtı Bekleyen
-          </button>
-          <button
-            className={`open-records-tab ${activeTab === 'queue' ? 'open-records-tab--active' : ''}`}
-            onClick={() => setActiveTab('queue')}
-          >
-            Kuyrukta
-          </button>
-          <button
-            className={`open-records-tab ${activeTab === 'waiting_for_customer' ? 'open-records-tab--active' : ''}`}
-            onClick={() => setActiveTab('waiting_for_customer')}
-          >
-            Müşteri Bekleniyor
-          </button>
         </div>
       </div>
 
