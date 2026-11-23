@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Zahide — Test Paneli</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: #f0f4f8; height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+
+    /* ── Header ── */
+    header {
+      background: #1a2744; color: white;
+      padding: 10px 16px; display: flex; align-items: center; gap: 12px; flex-shrink: 0;
+    }
+    header h1 { font-size: 15px; font-weight: 700; white-space: nowrap; }
+    .session-info { display: flex; gap: 10px; align-items: center; flex: 1; overflow: hidden; }
+    .customer-badge { background: rgba(255,255,255,0.15); padding: 4px 12px; border-radius: 20px; font-size: 13px; font-weight: 600; white-space: nowrap; }
+    .session-badge { background: rgba(255,255,255,0.08); padding: 3px 8px; border-radius: 4px; font-size: 11px; font-family: monospace; color: #93c5fd; }
+    .api-hint { font-size: 11px; color: rgba(255,255,255,0.4); }
+    .btn-new { margin-left: auto; background: #2563eb; color: white; border: none; padding: 7px 14px; border-radius: 6px; cursor: pointer; font-size: 13px; font-weight: 600; white-space: nowrap; }
+    .btn-new:hover { background: #1d4ed8; }
+    .btn-export { background: rgba(255,255,255,0.12); color: white; border: 1px solid rgba(255,255,255,0.25); padding: 7px 14px; border-radius: 6px; cursor: pointer; font-size: 13px; font-weight: 600; white-space: nowrap; }
+    .btn-export:hover { background: rgba(255,255,255,0.2); }
+
+    /* ── Main layout ── */
+    main { display: flex; flex: 1; overflow: hidden; }
+
+    /* ── Chat panel (left) ── */
+    .chat-panel { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+
+    .messages { flex: 1; overflow-y: auto; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
+
+    /* ── Message bubbles ── */
+    .msg { display: flex; flex-direction: column; max-width: 74%; }
+    .msg.hasta  { align-self: flex-end; align-items: flex-end; }
+    .msg.ai, .msg.banko { align-self: flex-start; align-items: flex-start; }
+
+    .msg-label { font-size: 10px; font-weight: 700; text-transform: uppercase; margin-bottom: 2px; letter-spacing: 0.4px; }
+    .msg.hasta .msg-label { color: #3b82f6; }
+    .msg.ai .msg-label    { color: #6b7280; }
+    .msg.banko .msg-label { color: #059669; }
+
+    .msg-bubble { padding: 10px 14px; border-radius: 16px; font-size: 14px; line-height: 1.55; word-break: break-word; white-space: pre-wrap; }
+    .msg.hasta .msg-bubble { background: #2563eb; color: white; border-bottom-right-radius: 4px; }
+    .msg.ai .msg-bubble    { background: #f3f4f6; color: #111827; border-bottom-left-radius: 4px; border: 1px solid #e5e7eb; }
+    .msg.banko .msg-bubble { background: #d1fae5; color: #065f46; border-bottom-left-radius: 4px; border: 1px solid #6ee7b7; }
+
+    .msg-time { font-size: 10px; color: #9ca3af; margin-top: 3px; }
+
+    /* ── Quick test ── */
+    .quick-row { padding: 7px 12px; background: #fff; border-top: 1px solid #e5e7eb; display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+    .ql { font-size: 11px; color: #6b7280; font-weight: 700; margin-right: 2px; }
+    .btn-q { background: #eff6ff; color: #2563eb; border: 1px solid #bfdbfe; padding: 3px 10px; border-radius: 12px; font-size: 12px; cursor: pointer; }
+    .btn-q:hover { background: #dbeafe; }
+
+    /* ── Input rows ── */
+    .inputs { padding: 10px 12px; background: white; border-top: 1px solid #e5e7eb; display: flex; flex-direction: column; gap: 7px; }
+    .input-row { display: flex; gap: 8px; align-items: center; }
+    .input-row label { font-size: 11px; font-weight: 700; text-transform: uppercase; width: 52px; flex-shrink: 0; }
+    .input-row.hasta label { color: #2563eb; }
+    .input-row.banko label { color: #059669; }
+    .input-row input { flex: 1; padding: 8px 12px; border: 1px solid #e5e7eb; border-radius: 8px; font-size: 14px; outline: none; }
+    .input-row.hasta input:focus { border-color: #2563eb; }
+    .input-row.banko input:focus { border-color: #059669; }
+    .btn-send { padding: 8px 16px; border: none; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+    .input-row.hasta .btn-send { background: #2563eb; color: white; }
+    .input-row.hasta .btn-send:hover { background: #1d4ed8; }
+    .input-row.banko .btn-send { background: #059669; color: white; }
+    .input-row.banko .btn-send:hover { background: #047857; }
+    .btn-send:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    /* ── Analysis panel (right) ── */
+    .analysis-panel { width: 290px; flex-shrink: 0; background: white; border-left: 1px solid #e5e7eb; display: flex; flex-direction: column; overflow-y: auto; }
+    .ap-header { padding: 11px 14px; background: #f8fafc; border-bottom: 1px solid #e5e7eb; font-size: 12px; font-weight: 700; color: #374151; text-transform: uppercase; letter-spacing: 0.5px; }
+    .ap-body { padding: 12px 14px; flex: 1; }
+
+    .state-box { padding: 8px 11px; border-radius: 8px; margin-bottom: 7px; }
+    .state-box.current  { background: #d1fae5; border: 1px solid #6ee7b7; }
+    .state-box.suggested { background: #fef9c3; border: 1px solid #fde047; }
+    .state-lbl { font-size: 10px; font-weight: 700; text-transform: uppercase; color: #6b7280; }
+    .state-val { font-size: 14px; font-weight: 700; margin-top: 1px; }
+    .state-box.current .state-val  { color: #065f46; }
+    .state-box.suggested .state-val { color: #713f12; }
+
+    .sec-title { font-size: 10px; font-weight: 700; color: #9ca3af; text-transform: uppercase; letter-spacing: 0.5px; margin: 12px 0 6px; }
+    .arow { display: flex; justify-content: space-between; align-items: flex-start; padding: 5px 0; border-bottom: 1px solid #f3f4f6; font-size: 13px; gap: 8px; }
+    .arow:last-child { border-bottom: none; }
+    .akey { color: #6b7280; font-size: 12px; white-space: nowrap; flex-shrink: 0; }
+    .aval { font-weight: 600; color: #111827; text-align: right; word-break: break-word; }
+
+    .chip { display: inline-block; padding: 1px 7px; border-radius: 10px; font-size: 10px; font-weight: 700; margin: 1px; }
+    .chip.risk       { background: #fee2e2; color: #991b1b; }
+    .chip.specialist { background: #fef3c7; color: #92400e; }
+    .chip.info       { background: #e0f2fe; color: #0369a1; }
+    .chip.conversion { background: #f3e8ff; color: #6b21a8; }
+    .chip.book       { background: #d1fae5; color: #065f46; }
+
+    /* ── Actions ── */
+    .actions { padding: 4px 14px 14px; display: flex; flex-direction: column; gap: 6px; }
+    .btn-act { padding: 8px 12px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; border: none; text-align: left; }
+    .btn-act:hover { filter: brightness(0.96); }
+    .btn-act.assign { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+    .btn-act.note   { background: #fefce8; color: #854d0e; border: 1px solid #fef08a; }
+    .btn-act.book   { background: #f0fdf4; color: #166534; border: 1px solid #86efac; }
+    .btn-act.close  { background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; }
+
+    .note-area { display: none; padding: 0 14px 8px; }
+    .note-area textarea { width: 100%; padding: 8px; border: 1px solid #e5e7eb; border-radius: 6px; font-size: 13px; resize: vertical; min-height: 68px; }
+    .nc { display: flex; gap: 6px; margin-top: 5px; }
+    .nc button { flex: 1; padding: 6px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; border: none; }
+    .ns { background: #2563eb; color: white; }
+    .nx { background: #f3f4f6; color: #374151; }
+
+    /* ── Misc ── */
+    .spin { display: inline-block; width: 14px; height: 14px; border: 2px solid rgba(255,255,255,0.35); border-top-color: white; border-radius: 50%; animation: spin 0.75s linear infinite; vertical-align: middle; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .empty { text-align: center; color: #9ca3af; padding: 32px 20px; }
+    .empty .ico { font-size: 36px; margin-bottom: 8px; }
+    .empty p { font-size: 13px; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>🏥 Test Paneli</h1>
+  <div class="session-info">
+    <span class="customer-badge">👤 <span id="customerNumber">—</span></span>
+    <span class="session-badge" id="sessionBadge">—</span>
+    <span class="session-badge" id="userBadge">Kullanıcı: —</span>
+    <span class="api-hint">Onur için: GET/POST /test-sessions/{id}/messages</span>
+  </div>
+  <button class="btn-export" onclick="exportCSV()" title="Tüm konuşmaları Excel'e aktar">⬇ Excel</button>
+  <button class="btn-new" onclick="newSession()">↺ Yeni Oturum</button>
+</header>
+
+<main>
+  <!-- ── Sol: konuşma ── -->
+  <div class="chat-panel">
+    <div class="messages" id="messages">
+      <div class="empty"><div class="ico">💬</div><p>Oturum yükleniyor…</p></div>
+    </div>
+
+    <div class="quick-row">
+      <span class="ql">Hızlı:</span>
+      <button class="btn-q" onclick="qs('İmplant fiyatları ne kadar?')">İmplant</button>
+      <button class="btn-q" onclick="qs('Eksik dişim var ne yapılabilir?')">Eksik Diş</button>
+      <button class="btn-q" onclick="qs('Gülüş tasarımı yaptırmak istiyorum')">Gülüş</button>
+      <button class="btn-q" onclick="qs('Dişim çok ağrıyor acil ne yapmalıyım?')">Acil</button>
+      <button class="btn-q" onclick="qs('Diş teli için bilgi almak istiyorum')">Diş Teli</button>
+      <button class="btn-q" onclick="qs('Dişlerimi beyazlatmak istiyorum')">Beyazlatma</button>
+      <button class="btn-q" onclick="qs('Randevu almak istiyorum')">Randevu</button>
+      <button class="btn-q" onclick="qs('Fiyatlarınız çok pahalı başka yerlere de bakacağım')">İtiraz</button>
+    </div>
+
+    <div class="inputs">
+      <div class="input-row hasta">
+        <label>Hasta</label>
+        <input id="hastaInput" placeholder="Hasta mesajı yaz…"
+               onkeydown="if(event.key==='Enter')sendHasta()">
+        <button class="btn-send" id="hastaBtn" onclick="sendHasta()">Gönder</button>
+      </div>
+      <div class="input-row banko">
+        <label>Banko</label>
+        <input id="bankoInput" placeholder="Banko cevabı yaz…"
+               onkeydown="if(event.key==='Enter')sendBanko()">
+        <button class="btn-send" id="bankoBtn" onclick="sendBanko()">Yanıtla</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Sağ: analiz ── -->
+  <div class="analysis-panel">
+    <div class="ap-header">AI Analiz</div>
+    <div class="ap-body" id="apBody">
+      <div class="empty" style="padding:16px"><p>İlk mesajı gönderin…</p></div>
+    </div>
+    <div class="actions">
+      <div class="sec-title" style="margin-top:0">Aksiyonlar</div>
+      <button class="btn-act assign" onclick="doAction('assign-doctor')">👨‍⚕️ Doktora Ata</button>
+      <button class="btn-act note"   onclick="toggleNote()">📝 Not Ekle</button>
+      <div class="note-area" id="noteArea">
+        <textarea id="noteText" placeholder="Doktor / banko notu…"></textarea>
+        <div class="nc">
+          <button class="ns" onclick="saveNote()">Kaydet</button>
+          <button class="nx" onclick="toggleNote()">İptal</button>
+        </div>
+      </div>
+      <button class="btn-act book"  onclick="doAction('convert')">✅ Randevu Alındı</button>
+      <button class="btn-act close" onclick="doAction('close')">✖ Kapat</button>
+    </div>
+  </div>
+</main>
+
+<script>
+  let SID  = null;
+  let CNUM = null;
+  let KEY  = null; // X-API-Key
+  let USER_ID = null; // X-User-Id
+
+  // ── API key helpers ───────────────────────────────────────────────────
+  function getKey() {
+    if (KEY) return KEY;
+    KEY = sessionStorage.getItem('api_key');
+    return KEY;
+  }
+
+  function apiHeaders(extra) {
+    const h = { 'Content-Type': 'application/json' };
+    const k = getKey();
+    if (k) h['X-API-Key'] = k;
+    if (USER_ID) h['X-User-Id'] = USER_ID;
+    return Object.assign(h, extra);
+  }
+
+  async function apiFetch(url, opts) {
+    opts = opts || {};
+    opts.headers = apiHeaders(opts.headers || {});
+    const r = await fetch(url, opts);
+    if (r.status === 401) {
+      sessionStorage.removeItem('api_key');
+      KEY = null;
+      alert('API anahtarı geçersiz veya eksik. Sayfa yenilenecek.');
+      location.reload();
+    }
+    return r;
+  }
+
+  function apiErrorDetail(payload) {
+    if (!payload || !payload.detail) return '';
+    if (typeof payload.detail === 'string') return payload.detail;
+    if (Array.isArray(payload.detail)) {
+      return payload.detail
+        .map(item => item && item.msg ? item.msg : String(item))
+        .join('; ');
+    }
+    return String(payload.detail);
+  }
+
+  // ── Boot ──────────────────────────────────────────────────────────────
+  async function init() {
+    // Personel kimliği hassas olmayan yerel tercih; API anahtarı yalnızca
+    // bu tarayıcı sekmesinin sessionStorage alanında tutulur.
+    const urlUserId = new URLSearchParams(window.location.search).get('user_id');
+    if (urlUserId) localStorage.setItem('user_id', urlUserId);
+    USER_ID = localStorage.getItem('user_id');
+    KEY = sessionStorage.getItem('api_key');
+    if (!KEY) {
+      KEY = (prompt('API anahtarı (yerel geliştirmede boş bırakabilirsiniz):') || '').trim();
+      if (KEY) sessionStorage.setItem('api_key', KEY);
+    }
+    window.history.replaceState({}, '', window.location.pathname);
+    document.getElementById('userBadge').textContent = 'Kullanıcı: ' + (USER_ID || 'yerel');
+
+    SID  = localStorage.getItem('test_sid');
+    CNUM = localStorage.getItem('test_cnum');
+    if (SID) {
+      updateHeader();
+      await loadMessages();
+      await loadAnalysis();
+    } else {
+      await newSession();
+    }
+  }
+
+  async function newSession() {
+    if (SID && !confirm('Yeni oturum açılsın mı? Mevcut konuşma silinmez ama ekran temizlenir.')) return;
+    try {
+      const r = await apiFetch('/test-sessions', { method: 'POST' });
+      const d = await r.json();
+      SID  = d.session_id;
+      CNUM = d.customer_number;
+      localStorage.setItem('test_sid',  SID);
+      localStorage.setItem('test_cnum', CNUM);
+      updateHeader();
+      clearMsgs();
+      resetAP();
+    } catch (e) { alert('Oturum oluşturulamadı: ' + e.message); }
+  }
+
+  function updateHeader() {
+    document.getElementById('customerNumber').textContent = CNUM || '—';
+    document.getElementById('sessionBadge').textContent   = SID ? SID.slice(0,8) + '…' : '—';
+  }
+
+  // ── Messages ──────────────────────────────────────────────────────────
+  function clearMsgs() {
+    document.getElementById('messages').innerHTML =
+      '<div class="empty"><div class="ico">💬</div><p>Hasta mesajı gönderin.</p></div>';
+  }
+
+  async function loadMessages() {
+    try {
+      const r = await apiFetch('/test-sessions/' + SID + '/messages');
+      const d = await r.json();
+      document.getElementById('messages').innerHTML = '';
+      if (d.messages && d.messages.length) d.messages.forEach(renderMsg);
+      else clearMsgs();
+    } catch (e) { console.error('Mesaj yüklenemedi:', e); }
+  }
+
+  async function loadAnalysis() {
+    try {
+      const r = await apiFetch('/sessions/' + SID);
+      if (!r.ok) return;
+      const d = await r.json();
+      renderAP(d);
+    } catch (_) {}
+  }
+
+  function renderMsg(msg) {
+    const box = document.getElementById('messages');
+    const em = box.querySelector('.empty');
+    if (em) em.remove();
+
+    const st  = (msg.sender_type || 'AI').toUpperCase();
+    const cls = st === 'CUSTOMER' ? 'hasta' : st === 'BANKO' ? 'banko' : 'ai';
+    const lbl = { CUSTOMER: '👤 Hasta', AI: '🤖 Zahide', BANKO: '🏥 Banko' }[st] || st;
+
+    let ts = '';
+    if (msg.timestamp) {
+      try {
+        const raw = msg.timestamp.includes('T') ? msg.timestamp : msg.timestamp.replace(' ', 'T') + 'Z';
+        ts = new Date(raw).toLocaleTimeString('tr-TR', { hour:'2-digit', minute:'2-digit' });
+      } catch (_) {}
+    }
+
+    const div = document.createElement('div');
+    div.className = 'msg ' + cls;
+    div.innerHTML =
+      '<div class="msg-label">' + lbl + '</div>' +
+      '<div class="msg-bubble">' + esc(msg.content) + '</div>' +
+      '<div class="msg-time">' + ts + '</div>';
+    box.appendChild(div);
+    box.scrollTop = box.scrollHeight;
+  }
+
+  function esc(s) {
+    return String(s)
+      .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+      .replace(/\n/g,'<br>');
+  }
+
+  // ── Send ──────────────────────────────────────────────────────────────
+  async function sendHasta() {
+    if (!SID) return;
+    const inp = document.getElementById('hastaInput');
+    const btn = document.getElementById('hastaBtn');
+    const content = inp.value.trim();
+    if (!content) return;
+    inp.value = '';
+    setLoading(btn, true, 'Gönder');
+    renderMsg({ sender_type: 'CUSTOMER', content, timestamp: new Date().toISOString() });
+    try {
+      const r = await apiFetch('/test-sessions/' + SID + '/customer-message', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ content })
+      });
+      const d = await r.json();
+      renderMsg({ sender_type: 'AI', content: d.reply, timestamp: new Date().toISOString() });
+      if (d.session) renderAP(d.session);
+    } catch (e) {
+      renderMsg({ sender_type: 'AI', content: '⚠️ ' + e.message, timestamp: new Date().toISOString() });
+    } finally {
+      setLoading(btn, false, 'Gönder');
+      inp.focus();
+    }
+  }
+
+  async function sendBanko() {
+    if (!SID) return;
+    const inp = document.getElementById('bankoInput');
+    const btn = document.getElementById('bankoBtn');
+    const content = inp.value.trim();
+    if (!content) return;
+    inp.value = '';
+    setLoading(btn, true, 'Yanıtla');
+    try {
+      const r = await apiFetch('/test-sessions/' + SID + '/banko-reply', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ content })
+      });
+      if (r.ok) renderMsg({ sender_type: 'BANKO', content, timestamp: new Date().toISOString() });
+    } catch (e) { alert('Cevap gönderilemedi: ' + e.message); }
+    finally {
+      setLoading(btn, false, 'Yanıtla');
+      inp.focus();
+    }
+  }
+
+  async function qs(text) {
+    document.getElementById('hastaInput').value = text;
+    await sendHasta();
+  }
+
+  function setLoading(btn, on, label) {
+    btn.disabled = on;
+    btn.innerHTML = on ? '<span class="spin"></span>' : label;
+  }
+
+  // ── Analysis panel ────────────────────────────────────────────────────
+  const CAT_LBL = { IMP:'İmplant', EST:'Estetik', ORT:'Ortodonti', WHI:'Beyazlatma', PAI:'Ağrı/Acil', GEN:'Genel', OTH:'Diğer', UNK:'—' };
+  const IT_LBL  = { PRICE:'Fiyat', DURATION:'Süre', DETAIL:'Detay', SUITABILITY:'Uygunluk', APPOINTMENT:'Randevu', COMPLAINT:'Şikayet', IMAGE_SENT:'Fotoğraf', FOLLOWUP:'Takip', OBJECTION:'İtiraz', OTHER:'Diğer', UNKNOWN:'—' };
+  const RT_LBL  = { FRONT_OFFICE:'Banko', SPECIALIST:'Doktor', MANAGER:'Yönetici', OPS:'Operasyon' };
+
+  function flagChip(f) {
+    const cls = (f.includes('URGENT') || (f.includes('RISK') && !f.includes('CONVERSION'))) ? 'risk'
+              : f.includes('SPECIALIST') ? 'specialist'
+              : f.includes('CONVERSION') ? 'conversion'
+              : f.includes('READY') ? 'book' : 'info';
+    return '<span class="chip ' + cls + '">' + f + '</span>';
+  }
+
+  function renderAP(s) {
+    if (!s) return;
+    const cat   = s.category || '—';
+    const conf  = s.confidence ? Math.round(s.confidence * 100) + '%' : '—';
+    const flags = s.flags || [];
+    const flagsHtml = flags.length
+      ? flags.map(flagChip).join('')
+      : '<span style="color:#9ca3af;font-size:12px">—</span>';
+
+    let html = `
+      <div class="state-box current">
+        <div class="state-lbl">Mevcut Durum</div>
+        <div class="state-val">${s.current_state || '—'}</div>
+      </div>
+      <div class="state-box suggested">
+        <div class="state-lbl">AI Önerisi</div>
+        <div class="state-val">${s.suggested_state || '—'}</div>
+      </div>
+      <div class="sec-title">Analiz</div>
+      <div class="arow">
+        <span class="akey">Kategori</span>
+        <span class="aval">${CAT_LBL[cat] || cat} <span style="color:#9ca3af;font-size:11px">(${cat})</span></span>
+      </div>
+      <div class="arow">
+        <span class="akey">Niyet</span>
+        <span class="aval">${IT_LBL[s.intent] || s.intent || '—'}</span>
+      </div>
+      <div class="arow">
+        <span class="akey">Yönlendirme</span>
+        <span class="aval">${RT_LBL[s.route] || s.route || '—'}</span>
+      </div>
+      <div class="arow">
+        <span class="akey">Güven</span>
+        <span class="aval">${conf}</span>
+      </div>
+      <div class="arow" style="flex-direction:column;align-items:flex-start;gap:5px">
+        <span class="akey">Bayraklar</span>
+        <div>${flagsHtml}</div>
+      </div>`;
+    if (s.reason) {
+      html += `<div class="arow" style="flex-direction:column;align-items:flex-start;gap:3px">
+        <span class="akey">Açıklama</span>
+        <span style="font-size:12px;color:#374151;line-height:1.45">${esc(s.reason)}</span>
+      </div>`;
+    }
+    document.getElementById('apBody').innerHTML = html;
+  }
+
+  function resetAP() {
+    document.getElementById('apBody').innerHTML =
+      '<div class="empty" style="padding:16px"><p>İlk mesajı gönderin…</p></div>';
+  }
+
+  // ── Actions ───────────────────────────────────────────────────────────
+  async function doAction(action) {
+    if (!SID) return;
+    try {
+      const r = await apiFetch('/sessions/' + SID + '/' + action, { method: 'POST' });
+      if (!r.ok) { alert('İşlem başarısız (' + r.status + ')'); return; }
+      renderAP(await r.json());
+    } catch (e) { alert('Hata: ' + e.message); }
+  }
+
+  function toggleNote() {
+    const a = document.getElementById('noteArea');
+    const v = a.style.display === 'block';
+    a.style.display = v ? 'none' : 'block';
+    if (!v) document.getElementById('noteText').focus();
+  }
+
+  async function saveNote() {
+    const txt = document.getElementById('noteText').value.trim();
+    if (!txt || !SID) return;
+    try {
+      const r = await apiFetch('/sessions/' + SID + '/doctor-note', {
+        method: 'POST',
+        body: JSON.stringify({ note: txt })
+      });
+      if (r.ok) {
+        document.getElementById('noteText').value = '';
+        toggleNote();
+        renderAP(await r.json());
+      }
+    } catch (e) { alert('Not kaydedilemedi: ' + e.message); }
+  }
+
+  async function exportCSV() {
+    try {
+      const r = await apiFetch('/export/conversations.csv');
+      if (!r.ok) {
+        let detail = '';
+        try { detail = apiErrorDetail(await r.json()); } catch (_) {}
+        alert('Export başarısız (' + r.status + ')' + (detail ? ': ' + detail : ''));
+        return;
+      }
+      const blob = await r.blob();
+      const url  = URL.createObjectURL(blob);
+      const a    = document.createElement('a');
+      a.href     = url;
+      a.download = 'konusmalar.csv';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    } catch (e) { alert('İndirme hatası: ' + e.message); }
+  }
+
+  init();
+</script>
+</body>
+</html>

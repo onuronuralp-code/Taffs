@@ -1,0 +1,27 @@
+{
+  "gece_plagi": { "price": 4500 },
+  "muayene": { "price": 1500 },
+  "dolgu": { "price": 6600 },
+
+  "kompozit_lamine": { "min": 16500, "max": 22000 },
+  "porselen_lamine": { "min": 27500, "max": 38500 },
+
+  "beyazlatma": { "price": 22000 },
+  "beyazlatma_ofis": { "price": 11550 },
+
+  "kanal_tedavisi": { "min": 12000, "max": 18150 },
+  "kanal_yenileme": { "price": 22000 },
+
+  "metal_destekli": { "price": 16500 },
+  "zirkonyum": { "min": 27500, "max": 38500 },
+  "monolitik_zirkonyum": { "price": 19800 },
+
+  "implant": { "min": 34800, "max": 43500 },
+
+  "dis_cekim": { "min": 6600, "max": 20000 },
+
+  "tas_temizligi": { "price": 6600 },
+  "gingivektomi": { "price": 3500 },
+
+  "botoks": { "price": 11000 }
+}
